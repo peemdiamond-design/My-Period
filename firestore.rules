@@ -32,7 +32,10 @@ service cloud.firestore {
         && request.resource.data.from == me()
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt <= request.time + duration.value(25, 'h');
-      allow delete: if signedIn();
+      // Only the inviter, or the redeemer in the same batch that creates couples/{code} with them in it.
+      allow delete: if signedIn() && (resource.data.from == me()
+        || (existsAfter(/databases/$(database)/documents/couples/$(code))
+            && getAfter(/databases/$(database)/documents/couples/$(code)).data.members[1] == me()));
     }
 
     match /couples/{cid} {
@@ -44,6 +47,7 @@ service cloud.firestore {
         && request.resource.data.members[1] == me()
         && request.resource.data.members[0] != me()
         && request.resource.data.status == 'active'
+        && request.resource.data.inviteCode == cid
         && exists(inviteAt(request.resource.data.inviteCode))
         && get(inviteAt(request.resource.data.inviteCode)).data.from == request.resource.data.members[0]
         && get(inviteAt(request.resource.data.inviteCode)).data.expiresAt > request.time;
@@ -53,7 +57,10 @@ service cloud.firestore {
         && resource.data.status == 'active'
         && request.resource.data.members == resource.data.members
         && request.resource.data.status in ['active', 'ended']
-        && changedOnly(['names', 'photos', 'since', 'status', 'endedBy', 'endedAt']);
+        && changedOnly(['names', 'photos', 'since', 'status', 'endedBy', 'endedAt'])
+        // Each member edits only their own name and photo.
+        && (!('names' in changed()) || request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([me()]))
+        && (!('photos' in changed()) || request.resource.data.photos.diff(resource.data.photos).affectedKeys().hasOnly([me()]));
 
       allow delete: if false;
 
@@ -111,7 +118,7 @@ service cloud.firestore {
         allow update: if canWrite(cid) && (
           // accept: add only yourself; becomes active only with both members
           (resource.data.status == 'proposed'
-            && changedOnly(['acceptedBy', 'status'])
+            && changedOnly(['acceptedBy', 'status', 'updatedAt'])
             && onlyAddsMe('acceptedBy')
             && (request.resource.data.status == 'proposed'
                 || (request.resource.data.status == 'active' && request.resource.data.acceptedBy.size() == 2)))
@@ -123,12 +130,12 @@ service cloud.firestore {
             && request.resource.data.status == 'proposed')
           // request cancel: only for yourself
           || (resource.data.status == 'active'
-            && changedOnly(['status', 'cancelRequestedBy'])
+            && changedOnly(['status', 'cancelRequestedBy', 'updatedAt'])
             && request.resource.data.status == 'cancel_requested'
             && request.resource.data.cancelRequestedBy == me())
           // confirm cancel: only the other member
           || (resource.data.status == 'cancel_requested'
-            && changedOnly(['status'])
+            && changedOnly(['status', 'updatedAt'])
             && request.resource.data.status == 'cancelled'
             && resource.data.cancelRequestedBy != me())
         );

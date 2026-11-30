@@ -7,7 +7,7 @@ import type { DayEntry, Entries } from './model';
 
 export type ShareLevel = 'none' | 'phase' | 'phase_fertile';
 export type CycleSettings = { cycleLength: number; periodLength: number; shareLevel: ShareLevel };
-export const DEFAULT_CYCLE_SETTINGS: CycleSettings = { cycleLength: 28, periodLength: 5, shareLevel: 'phase' };
+export const DEFAULT_CYCLE_SETTINGS: CycleSettings = { cycleLength: 28, periodLength: 5, shareLevel: 'none' };
 export type CycleDoc = { entries: Entries; settings: CycleSettings };
 
 const rootRef = (uid: string) => doc(db, 'users', uid);

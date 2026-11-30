@@ -8,11 +8,11 @@ test('covers my data in every couple (ended ones too) and the profile doc last',
   expect(paths).toEqual([
     'couples/c1/busy/b1', 'couples/c1/busy/b2', 'couples/c1/cycleShare/A',
     'couples/old/busy/b9', 'couples/old/cycleShare/A',
-    'users/A/private/cycle', 'users/A/private/busyTitles', 'users/A/meta/profile',
+    'users/A/private/cycle', 'users/A/private/busyTitles', 'users/A/private/push', 'users/A/meta/profile',
     'users/A',
   ]);
 });
 
 test('works with no couples', () => {
-  expect(deletionTargets('A', [])).toEqual(['users/A/private/cycle', 'users/A/private/busyTitles', 'users/A/meta/profile', 'users/A']);
+  expect(deletionTargets('A', [])).toEqual(['users/A/private/cycle', 'users/A/private/busyTitles', 'users/A/private/push', 'users/A/meta/profile', 'users/A']);
 });

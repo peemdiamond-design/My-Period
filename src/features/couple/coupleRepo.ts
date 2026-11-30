@@ -35,7 +35,8 @@ export const coupleRepo = {
     const inv = snap.exists() ? (snap.data() as InviteDoc) : null;
     const res = checkInvite(inv && { from: inv.from, expiresAt: inv.expiresAt.toMillis() }, me.uid, me.coupleId, Date.now());
     if (res !== 'ok') throw new InviteError(res);
-    const coupleRef = doc(collection(db, 'couples'));
+    // The couple id is the invite code, so rules can tie the invite's deletion to this exact couple.
+    const coupleRef = doc(db, 'couples', code);
     const b = writeBatch(db);
     b.set(coupleRef, {
       members: [inv!.from, me.uid],

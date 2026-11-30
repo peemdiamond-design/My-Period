@@ -5,6 +5,6 @@ export function deletionTargets(uid: string, couples: { id: string; myBusyIds: s
     c.myBusyIds.forEach((b) => out.push(`couples/${c.id}/busy/${b}`));
     out.push(`couples/${c.id}/cycleShare/${uid}`);
   }
-  out.push(`users/${uid}/private/cycle`, `users/${uid}/private/busyTitles`, `users/${uid}/meta/profile`, `users/${uid}`);
+  out.push(`users/${uid}/private/cycle`, `users/${uid}/private/busyTitles`, `users/${uid}/private/push`, `users/${uid}/meta/profile`, `users/${uid}`);
   return out;
 }

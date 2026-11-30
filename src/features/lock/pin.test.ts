@@ -12,3 +12,17 @@ test('salts are random and non-empty', () => {
   expect(a.length).toBeGreaterThan(10);
   expect(a).not.toBe(b);
 });
+
+import { lockedFor, registerFailure, type Lockout } from './pin';
+
+test('five wrong PINs lock for 30s, and each further round doubles the wait (max 15 min)', () => {
+  let s: Lockout = { fails: 0, until: 0, rounds: 0 };
+  for (let i = 0; i < 4; i++) s = registerFailure(s, 1000);
+  expect(lockedFor(s, 1000)).toBe(0);
+  s = registerFailure(s, 1000);
+  expect(lockedFor(s, 1000)).toBe(30_000);
+  for (let i = 0; i < 5; i++) s = registerFailure(s, 40_000);
+  expect(lockedFor(s, 40_000)).toBe(60_000);
+  for (let r = 0; r < 10; r++) for (let i = 0; i < 5; i++) s = registerFailure(s, 0);
+  expect(lockedFor(s, 0)).toBe(15 * 60_000);
+});
