@@ -9,6 +9,7 @@ import { useTheme } from './features/theme/ThemeProvider';
 import { LockProvider } from './features/lock/LockProvider';
 import { CycleProvider } from './features/cycle/CycleProvider';
 import { CycleShareSync } from './features/cycle/CycleShareSync';
+import { CycleOnboarding } from './features/cycle/CycleOnboarding';
 import { CyclePage } from './features/cycle/CyclePage';
 import { StatsPage } from './features/cycle/StatsPage';
 import { CoupleProvider } from './features/couple/CoupleProvider';
@@ -46,6 +47,7 @@ function Gate() {
           <CoupleProvider>
             <ThemeFromProfile />
             <CycleShareSync />
+            <CycleOnboarding />
             <Routes>
               <Route element={<ShellWithBadges />}>
                 <Route index element={<HomePage />} />

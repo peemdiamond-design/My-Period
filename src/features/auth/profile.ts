@@ -8,6 +8,8 @@ export type Profile = {
   photoURL: string | null;
   coupleId: string | null;
   cycleEnabled: boolean;
+  /** True once we've asked whether they want to track their cycle. */
+  cycleAsked: boolean;
   theme: ThemeMode;
   wakeWindow: WakeWindow;
 };
@@ -22,9 +24,12 @@ export function newProfile(user: { displayName?: string | null; photoURL?: strin
     photoURL: user.photoURL ?? null,
     coupleId: null,
     cycleEnabled: false,
+    cycleAsked: false,
     theme: 'system',
     wakeWindow: { ...DEFAULT_WAKE },
   };
 }
 
-export const PROFILE_KEYS: (keyof Profile)[] = ['displayName', 'nickname', 'photoURL', 'coupleId', 'cycleEnabled', 'theme', 'wakeWindow'];
+export const PROFILE_KEYS: (keyof Profile)[] = ['displayName', 'nickname', 'photoURL', 'coupleId', 'cycleEnabled', 'cycleAsked', 'theme', 'wakeWindow'];
+
+export const shouldAskCycle = (p: Profile): boolean => !p.cycleEnabled && !p.cycleAsked;
