@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Moon, Sun } from 'lucide-react';
-import { addDaysKey, diffDays, fromMinutes, keyOf, parseKey, shortThai, startOfWeekKey, THAI_WEEKDAYS, today } from '../../lib/dates';
+import { addDaysKey, fromMinutes, keyOf, parseKey, shortThai, startOfWeekKey, THAI_WEEKDAYS, today } from '../../lib/dates';
 import { useAuth } from '../auth/AuthProvider';
 import { DEFAULT_WAKE } from '../auth/profile';
 import { useCouple } from '../couple/CoupleProvider';
@@ -20,6 +20,7 @@ import { needsMyAccept } from '../us/agreements';
 import { needsMyAction } from '../us/complaints';
 import { useAgreements, useComplaints, useThanks } from '../us/usRepo';
 import { Button, Card, cx, Pill, RowLink, Section } from '../../ui/primitives';
+import { TogetherCard } from './TogetherCard';
 
 function Avatar({ name, photo, tone }: { name: string; photo?: string | null; tone: 'me' | 'her' }) {
   return photo
@@ -56,7 +57,6 @@ export function HomePage() {
   } : { appts: 0, complaints: 0, agreements: 0 };
   const anyNeeds = needs.appts + needs.complaints + needs.agreements > 0;
   const lastThanks = thanks.find((x) => x.author !== user.uid);
-  const days = couple?.since ? diffDays(parseKey(couple.since), t) + 1 : null;
 
   return (
     <>
@@ -66,7 +66,7 @@ export function HomePage() {
           <h1 className="text-2xl font-bold">{profile.nickname}</h1>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex -space-x-2"><Avatar name={profile.nickname} photo={profile.photoURL} tone="me" />{couple && partnerId && <Avatar name={partnerName} photo={couple.photos[partnerId]} tone="her" />}</div>
+          {!couple && <Avatar name={profile.nickname} photo={profile.photoURL} tone="me" />}
           <button aria-label="สลับโหมดมืด/สว่าง" onClick={() => setMode(resolved === 'dark' ? 'light' : 'dark')} className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-pill-bg">{resolved === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
         </div>
       </header>
@@ -76,6 +76,10 @@ export function HomePage() {
           <div><p className="font-bold">จับคู่กับแฟน</p><p className="text-sm text-muted">แล้วจะเห็นเวลาว่างตรงกัน ชวนกันไปเดต และใช้กล่องบ่นด้วยกันได้</p></div>
           <Link to="/pair"><Button className="w-full">เริ่มจับคู่</Button></Link>
         </Card>
+      )}
+
+      {couple && partnerId && (
+        <TogetherCard since={couple.since} me={{ name: profile.nickname, photo: profile.photoURL }} partner={{ name: partnerName, photo: couple.photos[partnerId] }} />
       )}
 
       {anyNeeds && (
@@ -90,7 +94,7 @@ export function HomePage() {
 
       {profile.cycleEnabled && (
         <Section title="รอบเดือนของฉัน" action={<Link to="/cycle/stats" className="text-sm font-semibold text-accent">สถิติ</Link>}>
-          <CycleStatusCard onLog={migrationBlocked ? undefined : () => setLogDay(tk)} />
+          <CycleStatusCard soft onLog={migrationBlocked ? undefined : () => setLogDay(tk)} />
           <CycleCalendar onPick={setLogDay} tools={false} />
         </Section>
       )}
@@ -121,11 +125,8 @@ export function HomePage() {
         </Section>
       )}
 
-      {(lastThanks || days) && (
-        <footer className="grid gap-1 px-1 text-center text-sm text-muted">
-          {lastThanks && <p>“{lastThanks.text}” — {partnerName}</p>}
-          {days && <p>คบกันมา <b className="text-accent">{days.toLocaleString('th-TH')}</b> วัน</p>}
-        </footer>
+      {lastThanks && (
+        <footer className="px-1 text-center text-sm text-muted">“{lastThanks.text}” — {partnerName}</footer>
       )}
 
       <LogSheet dayKey={logDay} onClose={() => setLogDay(null)} />

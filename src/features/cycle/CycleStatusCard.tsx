@@ -1,10 +1,11 @@
 import { keyOf, shortThai, today } from '../../lib/dates';
-import { HeroCard } from '../../ui/primitives';
+import { Card, HeroCard } from '../../ui/primitives';
 import { useCycle } from './CycleProvider';
 import { diffDays } from '../../lib/dates';
 
 /** Own-cycle hero card (Home + Cycle page). */
-export function CycleStatusCard({ onLog }: { onLog?: () => void }) {
+/** `soft` is the quieter Home variant, so the days-together card stays the hero there. */
+export function CycleStatusCard({ onLog, soft = false }: { onLog?: () => void; soft?: boolean }) {
   const { model, entries } = useCycle();
   const t = today(), tk = keyOf(t);
   let eyebrow = '', headline = '', sub = '';
@@ -30,6 +31,18 @@ export function CycleStatusCard({ onLog }: { onLog?: () => void }) {
     sub = 'รอบเดือนเลื่อนได้จากความเครียดหรือการพักผ่อน';
   }
   const tag = model.ovulation.has(tk) ? 'วันตกไข่ (ประมาณ)' : model.fertile.has(tk) ? 'ช่วงเจริญพันธุ์' : '';
+  if (soft) {
+    return (
+      <Card className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs text-muted">{eyebrow}{tag && ` · ${tag}`}</p>
+          <p className="text-lg font-bold leading-tight text-accent">{headline}</p>
+          <p className="text-sm text-muted">{sub}</p>
+        </div>
+        {onLog && <button onClick={onLog} className="shrink-0 rounded-xl bg-pill-bg px-3 py-2 text-sm font-bold text-pill-ink">{entries[tk] ? 'แก้ไขวันนี้' : 'บันทึกวันนี้'}</button>}
+      </Card>
+    );
+  }
   return (
     <HeroCard className="grid gap-1">
       <p className="text-xs opacity-90">{eyebrow}{tag && ` · ${tag}`}</p>
