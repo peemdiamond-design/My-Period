@@ -52,7 +52,7 @@ export function Chip({ selected, className, ...p }: ButtonHTMLAttributes<HTMLBut
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
-    <label className="grid gap-1 text-sm">
+    <label className="grid min-w-0 gap-1 text-sm">
       <span className="font-semibold">{label}</span>
       {children}
       {hint && <span className="text-xs text-muted">{hint}</span>}

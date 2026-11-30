@@ -5,7 +5,8 @@ import { planMigration } from './migrate';
 import { dayWrite } from './cycleWrites';
 import type { DayEntry, Entries } from './model';
 
-export type ShareLevel = 'none' | 'phase' | 'phase_fertile';
+/** calendar = phase + fertile + the logged period days (never notes, moods, symptoms or intimacy). */
+export type ShareLevel = 'none' | 'phase' | 'phase_fertile' | 'calendar';
 export type CycleSettings = { cycleLength: number; periodLength: number; shareLevel: ShareLevel };
 export const DEFAULT_CYCLE_SETTINGS: CycleSettings = { cycleLength: 28, periodLength: 5, shareLevel: 'none' };
 export type CycleDoc = { entries: Entries; settings: CycleSettings };

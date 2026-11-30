@@ -11,13 +11,15 @@ export type ShareSummary = {
   lastEnd: string | null;
   nextStarts: string[];
   fertile: { start: string; end: string; ovulation: string }[];
+  /** Only with level 'calendar': logged period days from the last ~6 months. */
+  periodDays?: string[];
 };
 
 /** The only cycle data a partner ever sees. Built from the model, never from raw entries. */
 export function buildShareSummary(model: CycleModel, level: ShareLevel, name: string, now: Date): ShareSummary | null {
   if (level === 'none') return null;
   const lp = model.lastPeriod;
-  const fertile = level === 'phase_fertile'
+  const fertile = level === 'phase_fertile' || level === 'calendar'
     ? model.predictedStarts.slice(0, 2).map((st) => {
         const ov = addDays(st, -LUTEAL);
         return { start: keyOf(addDays(ov, -5)), end: keyOf(addDays(ov, 1)), ovulation: keyOf(ov) };
@@ -32,7 +34,18 @@ export function buildShareSummary(model: CycleModel, level: ShareLevel, name: st
     lastEnd: lp ? keyOf(lp.end) : null,
     nextStarts: model.predictedStarts.slice(0, 3).map(keyOf),
     fertile,
+    ...(level === 'calendar' ? { periodDays: recentPeriodDays(model, now) } : {}),
   };
+}
+
+const SHARE_WINDOW_DAYS = 183;
+function recentPeriodDays(model: CycleModel, now: Date): string[] {
+  const from = keyOf(addDays(now, -SHARE_WINDOW_DAYS));
+  const out: string[] = [];
+  for (const p of model.periods) {
+    for (let d = p.start; d <= p.end; d = addDays(d, 1)) { const k = keyOf(d); if (k >= from) out.push(k); }
+  }
+  return out;
 }
 
 export type PartnerPhase = { phase: 'period' | 'pms' | 'normal' | 'late' | 'unknown'; dayOfPeriod?: number; daysUntil?: number; next?: string; fertileToday?: 'fertile' | 'ovulation' };
