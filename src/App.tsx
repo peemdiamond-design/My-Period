@@ -10,6 +10,7 @@ import { CyclePage } from './features/cycle/CyclePage';
 import { StatsPage } from './features/cycle/StatsPage';
 import { CoupleProvider } from './features/couple/CoupleProvider';
 import { PairPage } from './features/couple/PairPage';
+import { CycleShareSync } from './features/cycle/CycleShareSync';
 
 const Placeholder = ({ title }: { title: string }) => <PageHeader title={title} sub="กำลังสร้าง" />;
 
@@ -25,6 +26,7 @@ function Gate() {
     <ToastProvider>
     <CycleProvider>
     <CoupleProvider>
+    <CycleShareSync />
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<Placeholder title="หน้าหลัก" />} />
