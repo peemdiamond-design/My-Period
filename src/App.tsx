@@ -1,13 +1,21 @@
-import { useTheme } from './features/theme/ThemeProvider';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AppShell } from './ui/AppShell';
+import { PageHeader } from './ui/primitives';
+
+const Placeholder = ({ title }: { title: string }) => <PageHeader title={title} sub="กำลังสร้าง" />;
 
 export default function App() {
-  const { resolved, setMode } = useTheme();
   return (
-    <main className="p-6">
-      <h1 className="text-2xl font-bold">FanFlow</h1>
-      <button className="mt-4 rounded-full bg-accent px-4 py-2 text-on-accent" onClick={() => setMode(resolved === 'dark' ? 'light' : 'dark')}>
-        สลับโหมด
-      </button>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<Placeholder title="หน้าหลัก" />} />
+          <Route path="calendar" element={<Placeholder title="ปฏิทินของเรา" />} />
+          <Route path="appointments" element={<Placeholder title="นัด" />} />
+          <Route path="us" element={<Placeholder title="เรา" />} />
+          <Route path="me" element={<Placeholder title="ฉัน" />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }
