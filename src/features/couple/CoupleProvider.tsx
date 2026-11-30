@@ -13,7 +13,10 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!user) return;
-    return coupleRepo.watchActive(user.uid, (c) => { setCouple(c); setLoading(false); });
+    return coupleRepo.watchActive(user.uid, (c, extras) => {
+      setCouple(c); setLoading(false);
+      extras.forEach((id) => coupleRepo.endDuplicate(id, user.uid).catch(() => {}));
+    });
   }, [user]);
 
   // Keep users/{uid}.coupleId in step with the active couple (the inviter learns about the pairing here).
