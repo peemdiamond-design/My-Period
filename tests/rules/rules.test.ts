@@ -180,3 +180,15 @@ test('notifier state and push tokens are not readable by others', async () => {
   await assertFails(getDoc(doc(as('B'), 'users/A/private/push')));
   await assertSucceeds(getDoc(doc(as('A'), 'users/A/private/push')));
 });
+
+// ---- timetable ----
+
+test('timetable: course items follow the normal busy rules; the timetable doc is owner-only', async () => {
+  const item = { owner: 'A', title: 'CN201 Data Structures', private: false, date: '2027-01-18', allDay: false, start: '09:30', end: '12:30', repeat: { freq: 'weekly', days: [1], until: '2027-05-08' }, exceptions: [], termId: 't1', courseId: 'c1', sessionId: 's1', color: '#E5484D' };
+  await assertSucceeds(setDoc(doc(as('A'), 'couples/c1/busy/crs_t1_c1_s1'), item));
+  await assertFails(setDoc(doc(as('A'), 'couples/c1/busy/crs_t1_c1_s2'), { ...item, private: true }));        // private but titled
+  await assertSucceeds(setDoc(doc(as('A'), 'couples/c1/busy/crs_t1_c1_s2'), { ...item, private: true, title: '' }));
+  await assertFails(setDoc(doc(as('B'), 'couples/c1/busy/crs_t1_c1_s1'), { ...item, owner: 'B', title: 'hijack' }));
+  await assertSucceeds(setDoc(doc(as('A'), 'users/A/private/timetable'), { semester: null, courses: {}, archived: [] }));
+  await assertFails(getDoc(doc(as('B'), 'users/A/private/timetable')));
+});

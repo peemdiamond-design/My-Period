@@ -27,6 +27,12 @@ export const busyRepo = {
     if (privateTitle) await storeTitle(item.owner, ref.id, privateTitle);
     return ref;
   },
+  /** Create or replace at a fixed id (timetable sync uses deterministic ids). */
+  async put(cid: string, id: string, item: NewBusy) {
+    const { shared, privateTitle } = splitForStorage(item);
+    await setDoc(doc(col(cid), id), clean(shared));
+    await storeTitle(item.owner, id, privateTitle);
+  },
   async update(cid: string, id: string, item: NewBusy) {
     const { shared, privateTitle } = splitForStorage(item);
     await updateDoc(doc(col(cid), id), clean(shared));

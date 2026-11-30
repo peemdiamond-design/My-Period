@@ -79,3 +79,9 @@ export function render(n: Note, p: Prefs): { title: string; body: string } {
 export function wants(n: Note, p: Prefs): boolean {
   return p[n.kind];
 }
+
+/** Day-before exam reminder for the student who owns the exam (from the timetable). */
+export function examNote(item: { owner: string; title: string; private: boolean; examId?: string; date: string }, tomorrowKey: string): Note | null {
+  if (!item.examId || item.date !== tomorrowKey) return null;
+  return { to: item.owner, kind: 'appts', url: '/calendar', tag: `exam-${item.examId}`, title: 'พรุ่งนี้มีสอบ', ...(!item.private && item.title ? { detail: item.title } : {}) };
+}
