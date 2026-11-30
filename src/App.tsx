@@ -11,6 +11,7 @@ import { StatsPage } from './features/cycle/StatsPage';
 import { CoupleProvider } from './features/couple/CoupleProvider';
 import { PairPage } from './features/couple/PairPage';
 import { CycleShareSync } from './features/cycle/CycleShareSync';
+import { CalendarPage } from './features/calendar/CalendarPage';
 
 const Placeholder = ({ title }: { title: string }) => <PageHeader title={title} sub="กำลังสร้าง" />;
 
@@ -30,7 +31,7 @@ function Gate() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<Placeholder title="หน้าหลัก" />} />
-        <Route path="calendar" element={<Placeholder title="ปฏิทินของเรา" />} />
+        <Route path="calendar" element={<CalendarPage />} />
         <Route path="appointments" element={<Placeholder title="นัด" />} />
         <Route path="us" element={<Placeholder title="เรา" />} />
         <Route path="me" element={<Placeholder title="ฉัน" />} />
