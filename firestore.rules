@@ -2,23 +2,143 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Each signed-in user can only read/write their own tracker data.
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function coupleDoc(cid) { return get(/databases/$(database)/documents/couples/$(cid)).data; }
+    function isMember(cid) { return signedIn() && me() in coupleDoc(cid).members; }
+    function canWrite(cid) { return isMember(cid) && coupleDoc(cid).status == 'active'; }
+    function changedOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function inviteAt(code) { return /databases/$(database)/documents/invites/$(code); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // A list field may only grow, and only by the caller.
+    function onlyAddsMe(field) {
+      return request.resource.data[field].toSet().difference(resource.data[field].toSet()).hasOnly([me()])
+        && resource.data[field].toSet().difference(request.resource.data[field].toSet()).size() == 0;
+    }
+
+    // Own profile and everything private under it.
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if signedIn() && me() == uid;
       match /{sub=**} {
-        allow read, write: if request.auth != null && request.auth.uid == uid;
+        allow read, write: if signedIn() && me() == uid;
       }
     }
 
-    // Partner links: a read-only summary (no intimacy data) that anyone holding
-    // the unguessable link code can read. Only the owner can create/update/delete it.
-    match /shares/{code} {
-      allow get: if true;
+    // Pairing invites: anyone signed in who holds the code may read it once.
+    match /invites/{code} {
+      allow get: if signedIn();
       allow list: if false;
-      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid;
-      allow update: if request.auth != null && resource.data.owner == request.auth.uid
-                    && request.resource.data.owner == request.auth.uid;
-      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.from == me()
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt <= request.time + duration.value(25, 'h');
+      allow delete: if signedIn();
+    }
+
+    match /couples/{cid} {
+      allow read: if signedIn() && me() in resource.data.members;
+
+      // The redeemer creates the couple from a live invite issued by the other member.
+      allow create: if signedIn()
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[1] == me()
+        && request.resource.data.members[0] != me()
+        && request.resource.data.status == 'active'
+        && exists(inviteAt(request.resource.data.inviteCode))
+        && get(inviteAt(request.resource.data.inviteCode)).data.from == request.resource.data.members[0]
+        && get(inviteAt(request.resource.data.inviteCode)).data.expiresAt > request.time;
+
+      allow update: if signedIn()
+        && me() in resource.data.members
+        && resource.data.status == 'active'
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.status in ['active', 'ended']
+        && changedOnly(['names', 'photos', 'since', 'status', 'endedBy', 'endedAt']);
+
+      allow delete: if false;
+
+      // Live status: only while the couple is active.
+      match /cycleShare/{ownerId} {
+        allow read: if canWrite(cid);
+        allow create, update: if canWrite(cid) && me() == ownerId;
+        allow delete: if isMember(cid) && me() == ownerId;
+      }
+
+      match /busy/{id} {
+        allow read: if isMember(cid);
+        // Private items keep their title in users/{uid}/private/busyTitles, never here.
+        allow create: if canWrite(cid) && request.resource.data.owner == me()
+          && (request.resource.data.private != true || request.resource.data.title == '');
+        allow update: if canWrite(cid) && resource.data.owner == me() && request.resource.data.owner == me()
+          && (request.resource.data.private != true || request.resource.data.title == '');
+        allow delete: if isMember(cid) && resource.data.owner == me();
+      }
+
+      function httpsOrNone() {
+        return !('mapsUrl' in request.resource.data) || request.resource.data.mapsUrl.matches('^https://[^\\s]+$');
+      }
+
+      match /appointments/{id} {
+        allow read: if isMember(cid);
+        allow create: if canWrite(cid) && request.resource.data.createdBy == me() && request.resource.data.status == 'pending' && httpsOrNone();
+        allow update: if canWrite(cid) && request.resource.data.createdBy == resource.data.createdBy && httpsOrNone();
+        allow delete: if canWrite(cid) && resource.data.createdBy == me();
+      }
+
+      // Delayed complaints stay invisible to the partner until deliverAt.
+      match /complaints/{id} {
+        allow read: if isMember(cid) && (resource.data.author == me() || resource.data.deliverAt <= request.time);
+        allow create: if canWrite(cid) && request.resource.data.author == me() && request.resource.data.resolvedBy.size() == 0;
+        // Author may edit while still scheduled; otherwise only the partner acks (once),
+        // and each member may only add themself to resolvedBy.
+        allow update: if canWrite(cid)
+          && request.resource.data.author == resource.data.author
+          && ((resource.data.author == me() && request.time < resource.data.deliverAt)
+              || (changedOnly(['ackAt', 'resolvedBy'])
+                  && (!('ackAt' in changed()) || (me() != resource.data.author && !('ackAt' in resource.data)))
+                  && (!('resolvedBy' in changed()) || onlyAddsMe('resolvedBy'))));
+        allow delete: if canWrite(cid) && resource.data.author == me() && request.time < resource.data.deliverAt;
+
+        match /replies/{rid} {
+          allow read: if isMember(cid);
+          allow create: if canWrite(cid) && request.resource.data.author == me();
+        }
+      }
+
+      match /agreements/{id} {
+        allow read: if isMember(cid);
+        allow create: if canWrite(cid) && request.resource.data.proposedBy == me() && request.resource.data.acceptedBy == [me()] && request.resource.data.status == 'proposed';
+        allow update: if canWrite(cid) && (
+          // accept: add only yourself; becomes active only with both members
+          (resource.data.status == 'proposed'
+            && changedOnly(['acceptedBy', 'status'])
+            && onlyAddsMe('acceptedBy')
+            && (request.resource.data.status == 'proposed'
+                || (request.resource.data.status == 'active' && request.resource.data.acceptedBy.size() == 2)))
+          // edit: new version, back to proposed, accepted only by the editor
+          || (resource.data.status != 'cancelled'
+            && request.resource.data.version == resource.data.version + 1
+            && request.resource.data.proposedBy == me()
+            && request.resource.data.acceptedBy == [me()]
+            && request.resource.data.status == 'proposed')
+          // request cancel: only for yourself
+          || (resource.data.status == 'active'
+            && changedOnly(['status', 'cancelRequestedBy'])
+            && request.resource.data.status == 'cancel_requested'
+            && request.resource.data.cancelRequestedBy == me())
+          // confirm cancel: only the other member
+          || (resource.data.status == 'cancel_requested'
+            && changedOnly(['status'])
+            && request.resource.data.status == 'cancelled'
+            && resource.data.cancelRequestedBy != me())
+        );
+      }
+
+      match /thanks/{id} {
+        allow read: if isMember(cid);
+        allow create: if canWrite(cid) && request.resource.data.author == me();
+        allow delete: if canWrite(cid) && resource.data.author == me();
+      }
     }
   }
 }
