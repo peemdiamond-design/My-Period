@@ -1,21 +1,39 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AppShell } from './ui/AppShell';
 import { PageHeader } from './ui/primitives';
+import { AuthProvider, useAuth } from './features/auth/AuthProvider';
+import { SignInPage } from './features/auth/SignInPage';
+import { Logo } from './ui/Logo';
 
 const Placeholder = ({ title }: { title: string }) => <PageHeader title={title} sub="กำลังสร้าง" />;
+
+function Splash() {
+  return <div className="grid min-h-dvh place-items-center"><Logo size={72} /></div>;
+}
+
+function Gate() {
+  const { user, loading } = useAuth();
+  if (loading) return <Splash />;
+  if (!user) return <SignInPage />;
+  return (
+    <Routes>
+      <Route element={<AppShell />}>
+        <Route index element={<Placeholder title="หน้าหลัก" />} />
+        <Route path="calendar" element={<Placeholder title="ปฏิทินของเรา" />} />
+        <Route path="appointments" element={<Placeholder title="นัด" />} />
+        <Route path="us" element={<Placeholder title="เรา" />} />
+        <Route path="me" element={<Placeholder title="ฉัน" />} />
+      </Route>
+    </Routes>
+  );
+}
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route index element={<Placeholder title="หน้าหลัก" />} />
-          <Route path="calendar" element={<Placeholder title="ปฏิทินของเรา" />} />
-          <Route path="appointments" element={<Placeholder title="นัด" />} />
-          <Route path="us" element={<Placeholder title="เรา" />} />
-          <Route path="me" element={<Placeholder title="ฉัน" />} />
-        </Route>
-      </Routes>
+      <AuthProvider>
+        <Gate />
+      </AuthProvider>
     </BrowserRouter>
   );
 }
