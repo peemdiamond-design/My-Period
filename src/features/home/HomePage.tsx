@@ -10,6 +10,7 @@ import { CycleCalendar } from '../cycle/CycleCalendar';
 import { CycleStatusCard } from '../cycle/CycleStatusCard';
 import { LogSheet } from '../cycle/LogSheet';
 import { PartnerCycleCard } from '../cycle/PartnerCycleCard';
+import { PartnerCycleCalendar } from '../cycle/PartnerCycleCalendar';
 import { usePartnerCycle } from '../cycle/CycleShareSync';
 import { useCycle } from '../cycle/CycleProvider';
 import { bestSlot } from '../calendar/freeTime';
@@ -101,7 +102,8 @@ export function HomePage() {
 
       {partnerShare && (
         <Section title={`รอบเดือนของ${partnerName}`}>
-          <PartnerCycleCard />
+          <PartnerCycleCard soft />
+          <PartnerCycleCalendar summary={partnerShare} />
         </Section>
       )}
 

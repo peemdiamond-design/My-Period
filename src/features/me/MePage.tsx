@@ -92,7 +92,7 @@ export function MePage() {
   if (!user || !profile) return null;
 
   const setTheme = (m: ThemeMode) => { setMode(m); profileRepo.update(user.uid, { theme: m }).catch(() => {}); };
-  const share: [ShareLevel, string][] = [['none', 'ไม่แชร์'], ['phase', 'ช่วงและคาดการณ์'], ['phase_fertile', '+ ช่วงเจริญพันธุ์']];
+  const share: [ShareLevel, string][] = [['none', 'ไม่แชร์'], ['phase', 'ช่วงและคาดการณ์'], ['phase_fertile', '+ ช่วงเจริญพันธุ์'], ['calendar', '+ ปฏิทินรอบเดือน']];
 
   async function toggleBio() {
     const cfg = readLock(); if (!cfg) return;
@@ -170,7 +170,7 @@ export function MePage() {
           <>
             <div className="py-3">
               <p className="font-semibold">แชร์ให้แฟนเห็น</p>
-              <p className="mb-2 text-xs text-muted">ไม่แชร์โน้ต อารมณ์ อาการ หรือเรื่องเพศสัมพันธ์เด็ดขาด</p>
+              <p className="mb-2 text-xs text-muted">ไม่แชร์โน้ต อารมณ์ อาการ หรือเรื่องเพศสัมพันธ์เด็ดขาด{settings.shareLevel === 'calendar' ? ' · แฟนเห็นวันที่มีประจำเดือน (6 เดือนล่าสุด) วันที่คาดว่ามา และช่วงเจริญพันธุ์ ในปฏิทินบนหน้าแรกของแฟน' : ''}</p>
               <div className="flex flex-wrap gap-2">{share.map(([k, l]) => <Chip key={k} selected={settings.shareLevel === k} onClick={() => cycleRepo.updateSettings(user.uid, { shareLevel: k })}>{l}</Chip>)}</div>
             </div>
             <Row title="รอบปกติ" sub="ใช้จนกว่าจะบันทึกครบ 2 รอบ"><Stepper label="รอบปกติ" value={settings.cycleLength} min={20} max={45} onChange={(n) => cycleRepo.updateSettings(user.uid, { cycleLength: n })} /></Row>
