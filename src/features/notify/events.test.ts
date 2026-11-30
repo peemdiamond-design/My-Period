@@ -1,0 +1,56 @@
+import { agreementNote, apptNote, complaintNote, cycleNote, render, thanksNote, type CoupleInfo, type Prefs } from './events';
+import { computeModel, type Entries } from '../cycle/model';
+
+const couple: CoupleInfo = { id: 'c1', members: ['A', 'B'], names: { A: 'พีม', B: 'ดาร์ท' }, status: 'active' };
+const appt = { id: 'x', createdBy: 'A', title: 'กินข้าวร้านโปรด', date: '2026-12-05', start: '19:00', end: '21:00', status: 'pending' as const, updatedAt: 5, updatedBy: 'A' };
+
+test('a new appointment goes to the other person, never to the one who made it', () => {
+  const n = apptNote(appt, couple)!;
+  expect(n.to).toBe('B');
+  expect(n.title).toBe('พีมชวนนัด');
+  expect(n.kind).toBe('appts');
+  expect(n.url).toBe('/appointments');
+  expect(apptNote({ ...appt, status: 'accepted', updatedBy: 'B' }, couple)!).toMatchObject({ to: 'A', title: 'ดาร์ทตอบรับนัดแล้ว' });
+  expect(apptNote({ ...appt, status: 'countered', updatedBy: 'B' }, couple)!.title).toBe('ดาร์ทเสนอเวลาใหม่');
+});
+
+test('appointment details only appear when the recipient opted in', () => {
+  const n = apptNote(appt, couple)!;
+  const off: Prefs = { appts: true, us: true, cycle: false, details: false };
+  expect(render(n, off).body).toBe('เปิดแอปเพื่อดูรายละเอียด');
+  expect(render(n, { ...off, details: true }).body).toBe('กินข้าวร้านโปรด · ส. 5 ธ.ค. 19:00');
+});
+
+test('no notification for ended couples or unknown actors', () => {
+  expect(apptNote(appt, { ...couple, status: 'ended' })).toBeNull();
+  expect(apptNote({ ...appt, updatedBy: undefined }, couple)).toBeNull();
+});
+
+test('complaints never reveal their text, even with details on', () => {
+  const n = complaintNote({ author: 'A', text: 'ลืมวันเกิด' }, couple)!;
+  expect(n.to).toBe('B');
+  const r = render(n, { appts: true, us: true, cycle: false, details: true });
+  expect(`${r.title} ${r.body}`).not.toContain('ลืมวันเกิด');
+});
+
+test('agreements: proposals go to the other member, cancel requests too', () => {
+  expect(agreementNote({ text: 'ห้ามข้ามคืน', proposedBy: 'A', acceptedBy: ['A'], status: 'proposed' }, couple)!).toMatchObject({ to: 'B', title: 'พีมเสนอข้อตกลง' });
+  expect(agreementNote({ text: 't', proposedBy: 'A', acceptedBy: ['A', 'B'], status: 'cancel_requested', cancelRequestedBy: 'B' }, couple)!).toMatchObject({ to: 'A', title: 'ดาร์ทขอยกเลิกข้อตกลง' });
+  expect(agreementNote({ text: 't', proposedBy: 'A', acceptedBy: ['A', 'B'], status: 'active' }, couple)).toBeNull();
+});
+
+test('thanks goes to the partner', () => {
+  expect(thanksNote({ author: 'B', text: 'ขอบคุณนะ' }, couple)!).toMatchObject({ to: 'A', title: 'ดาร์ทขอบคุณคุณ' });
+});
+
+test('cycle reminder is discreet and fires 2 days before and on the day', () => {
+  const t = new Date(2026, 10, 30);
+  const entries: Entries = {};
+  for (let d = 4; d <= 8; d++) entries[`2026-11-0${d}`] = { isPeriod: true, isSex: false, note: '' }; // next ≈ 2 Dec
+  const model = computeModel(entries, t, { cycleLength: 28, periodLength: 5 });
+  const n = cycleNote('A', model)!;
+  expect(n).toMatchObject({ to: 'A', kind: 'cycle', url: '/cycle' });
+  const r = render(n, { appts: true, us: true, cycle: true, details: true });
+  expect(`${r.title} ${r.body}`).not.toMatch(/ประจำเดือน|รอบเดือน|period/i);
+  expect(cycleNote('A', computeModel(entries, new Date(2026, 10, 25), { cycleLength: 28, periodLength: 5 }))).toBeNull();
+});

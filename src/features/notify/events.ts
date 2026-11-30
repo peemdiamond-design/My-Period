@@ -1,0 +1,81 @@
+/**
+ * Pure rules for who gets which phone notification, and what it says.
+ * Used by scripts/notify.ts (server side). Nothing here touches Firebase.
+ *
+ * Privacy: titles are generic by default. Appointment and thanks details are shown only when the
+ * recipient turned on "details". Complaint text and anything about the cycle are never sent.
+ */
+import { shortThai } from '../../lib/dates';
+import type { CycleModel } from '../cycle/model';
+
+export type Kind = 'appts' | 'us' | 'cycle';
+export type Prefs = { appts: boolean; us: boolean; cycle: boolean; details: boolean };
+export const DEFAULT_PREFS: Prefs = { appts: true, us: true, cycle: false, details: false };
+
+export type CoupleInfo = { id: string; members: string[]; names: Record<string, string>; status: string };
+export type Note = { to: string; kind: Kind; title: string; url: string; tag: string; detail?: string };
+
+const GENERIC = 'เปิดแอปเพื่อดูรายละเอียด';
+const other = (c: CoupleInfo, uid: string) => c.members.find((m) => m !== uid);
+const nameOf = (c: CoupleInfo, uid: string) => c.names[uid] || 'แฟน';
+const live = (c: CoupleInfo) => c.status === 'active' && c.members.length === 2;
+
+type ApptLike = { id: string; createdBy: string; title: string; date: string; start: string; status: string; updatedBy?: string };
+const APPT_VERB: Record<string, string> = {
+  pending: 'ชวนนัด', countered: 'เสนอเวลาใหม่', accepted: 'ตอบรับนัดแล้ว', declined: 'ปฏิเสธนัด', cancelled: 'ยกเลิกนัด',
+};
+
+export function apptNote(a: ApptLike, c: CoupleInfo): Note | null {
+  if (!live(c) || !a.updatedBy || !c.members.includes(a.updatedBy) || !APPT_VERB[a.status]) return null;
+  const to = other(c, a.updatedBy);
+  if (!to) return null;
+  return {
+    to, kind: 'appts', url: '/appointments', tag: `appt-${a.id}`,
+    title: `${nameOf(c, a.updatedBy)}${APPT_VERB[a.status]}`,
+    detail: `${a.title} · ${shortThai(a.date)} ${a.start}`,
+  };
+}
+
+export function complaintNote(x: { author: string; text?: string }, c: CoupleInfo): Note | null {
+  if (!live(c) || !c.members.includes(x.author)) return null;
+  const to = other(c, x.author);
+  return to ? { to, kind: 'us', url: '/us', tag: 'complaint', title: 'มีเรื่องใหม่ในกล่องบ่น' } : null;
+}
+
+type AgreementLike = { text: string; proposedBy: string; acceptedBy: string[]; status: string; cancelRequestedBy?: string };
+export function agreementNote(g: AgreementLike, c: CoupleInfo): Note | null {
+  if (!live(c)) return null;
+  if (g.status === 'proposed' && c.members.includes(g.proposedBy)) {
+    const to = other(c, g.proposedBy);
+    if (!to || g.acceptedBy.includes(to)) return null;
+    return { to, kind: 'us', url: '/us', tag: 'agreement', title: `${nameOf(c, g.proposedBy)}เสนอข้อตกลง`, detail: g.text };
+  }
+  if (g.status === 'cancel_requested' && g.cancelRequestedBy && c.members.includes(g.cancelRequestedBy)) {
+    const to = other(c, g.cancelRequestedBy);
+    return to ? { to, kind: 'us', url: '/us', tag: 'agreement', title: `${nameOf(c, g.cancelRequestedBy)}ขอยกเลิกข้อตกลง`, detail: g.text } : null;
+  }
+  return null;
+}
+
+export function thanksNote(t: { author: string; text: string }, c: CoupleInfo): Note | null {
+  if (!live(c) || !c.members.includes(t.author)) return null;
+  const to = other(c, t.author);
+  return to ? { to, kind: 'us', url: '/us', tag: 'thanks', title: `${nameOf(c, t.author)}ขอบคุณคุณ`, detail: t.text } : null;
+}
+
+/** Owner-only reminder 2 days before the predicted start and on the day. Wording never mentions the cycle. */
+export function cycleNote(uid: string, model: CycleModel, loggedToday = false): Note | null {
+  if (loggedToday || model.daysUntil == null || !model.lastPeriod) return null;
+  if (model.daysUntil !== 2 && model.daysUntil !== 0) return null;
+  return { to: uid, kind: 'cycle', url: '/cycle', tag: 'cycle', title: 'FanFlow' };
+}
+
+/** Final visible text for a recipient's preferences. */
+export function render(n: Note, p: Prefs): { title: string; body: string } {
+  if (n.kind === 'cycle') return { title: n.title, body: 'มีการเตือนจากปฏิทินของคุณ' };
+  return { title: n.title, body: p.details && n.detail ? n.detail : GENERIC };
+}
+
+export function wants(n: Note, p: Prefs): boolean {
+  return p[n.kind];
+}

@@ -13,6 +13,8 @@ export type Appt = {
   status: ApptStatus;
   counter?: Counter;
   updatedAt: number;
+  /** Who made the last change; lets the notifier tell the other person. */
+  updatedBy?: string;
 };
 export type ApptAction = 'accept' | 'decline' | 'counter' | 'cancel';
 
@@ -28,7 +30,7 @@ const mustAnswer = (a: Appt, actor: string) =>
 
 export function transition(a: Appt, actor: string, action: ApptAction, counter?: Counter, now = Date.now()): Appt {
   const fail = () => { throw new Error('not_allowed'); };
-  const base = { ...a, updatedAt: now };
+  const base = { ...a, updatedAt: now, updatedBy: actor };
   switch (action) {
     case 'accept':
       if (!mustAnswer(a, actor)) fail();

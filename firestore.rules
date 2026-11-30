@@ -84,11 +84,14 @@ service cloud.firestore {
       function httpsOrNone() {
         return !('mapsUrl' in request.resource.data) || request.resource.data.mapsUrl.matches('^https://[^\\s]+$');
       }
+      function byMeOrUnset() {
+        return !('updatedBy' in request.resource.data) || request.resource.data.updatedBy == me();
+      }
 
       match /appointments/{id} {
         allow read: if isMember(cid);
-        allow create: if canWrite(cid) && request.resource.data.createdBy == me() && request.resource.data.status == 'pending' && httpsOrNone();
-        allow update: if canWrite(cid) && request.resource.data.createdBy == resource.data.createdBy && httpsOrNone();
+        allow create: if canWrite(cid) && request.resource.data.createdBy == me() && request.resource.data.status == 'pending' && httpsOrNone() && byMeOrUnset();
+        allow update: if canWrite(cid) && request.resource.data.createdBy == resource.data.createdBy && httpsOrNone() && byMeOrUnset();
         allow delete: if canWrite(cid) && resource.data.createdBy == me();
       }
 

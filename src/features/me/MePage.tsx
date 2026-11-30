@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { NotifySettings } from '../notify/NotifySettings';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { keyOf, today } from '../../lib/dates';
@@ -190,6 +191,8 @@ export function MePage() {
         )}
         {lock && <Button variant="ghost" className="mt-2 w-full" onClick={() => setPinFlow('change')}>เปลี่ยน PIN</Button>}
       </Card>
+
+      <NotifySettings />
 
       <Card className="grid gap-2">
         <h2 className="font-bold">ติดตั้งแอป</h2>
