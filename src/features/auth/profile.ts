@@ -10,6 +10,8 @@ export type Profile = {
   cycleEnabled: boolean;
   /** True once we've asked whether they want to track their cycle. */
   cycleAsked: boolean;
+  /** Which phone notifications to send (only used once a device opted in). */
+  notify?: { appts: boolean; us: boolean; cycle: boolean; details: boolean };
   theme: ThemeMode;
   wakeWindow: WakeWindow;
 };

@@ -60,8 +60,9 @@ export const usRepo = {
   watchAgreements(cid: string, cb: (a: Agreement[]) => void) {
     return onSnapshot(sub(cid, 'agreements'), (s) => cb(s.docs.map((d) => ({ ...(d.data() as Omit<Agreement, 'id'>), id: d.id }))));
   },
-  addAgreement(cid: string, a: Omit<Agreement, 'id'>) { return addDoc(sub(cid, 'agreements'), clean(a)); },
-  saveAgreement(cid: string, a: Agreement) { const { id, ...data } = a; return setDoc(doc(sub(cid, 'agreements'), id), clean(data)); },
+  // updatedAt lets the notifier find agreements that changed since its last run.
+  addAgreement(cid: string, a: Omit<Agreement, 'id'>) { return addDoc(sub(cid, 'agreements'), clean({ ...a, updatedAt: Date.now() })); },
+  saveAgreement(cid: string, a: Agreement) { const { id, ...data } = a; return setDoc(doc(sub(cid, 'agreements'), id), clean({ ...data, updatedAt: Date.now() })); },
 
   watchThanks(cid: string, cb: (t: Thanks[]) => void) {
     return onSnapshot(query(sub(cid, 'thanks'), orderBy('createdAt', 'desc'), limit(50)), (s) => cb(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Thanks, 'id'>) }))));

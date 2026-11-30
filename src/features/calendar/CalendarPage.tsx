@@ -59,7 +59,7 @@ export function CalendarPage() {
 
   return (
     <>
-      <PageHeader title="ปฏิทินของเรา" right={<Button className="min-h-[40px] px-3" onClick={() => setForm({ mode: 'new', date: selected })}><Plus size={16} /> ตารางของฉัน</Button>} />
+      <PageHeader title="ปฏิทินของเรา" right={<Button className="min-h-[40px] px-3" onClick={() => setForm({ mode: 'new', date: selected })}><Plus size={16} /> เพิ่มตาราง</Button>} />
       <Card className="grid gap-3 p-3">
         <div className="flex items-center justify-between">
           <button aria-label="เดือนก่อน" className="grid h-10 w-10 place-items-center rounded-full border border-line" onClick={() => shift(-1)}><ChevronLeft size={18} /></button>
@@ -102,7 +102,7 @@ export function CalendarPage() {
           <h2 className="font-bold">{THAI_WEEKDAYS[sd.getDay()]} {sd.getDate()} {THAI_MONTHS[sd.getMonth()]}</h2>
           {selected === tk && <Pill className="py-0.5 text-xs">วันนี้</Pill>}
         </div>
-        {dayOcc.length === 0 && <Card><p className="text-sm text-muted">ทั้งคู่ยังไม่มีตารางวันนี้</p></Card>}
+        {dayOcc.length === 0 && <Card><p className="text-sm text-muted">ทั้งคู่ยังไม่มีตารางวันนี้ · กด "เพิ่มตาราง" ด้านบนเพื่อใส่ตารางของคุณ</p></Card>}
         {[...dayOcc.map((o) => ({ at: o.startMin, o })), ...free.map((f) => ({ at: f.startMin, f }))]
           .sort((a, b) => a.at - b.at)
           .map((row, i) => 'o' in row ? (() => { const o = row.o; return (
@@ -123,7 +123,6 @@ export function CalendarPage() {
             <Pill className="py-1 text-xs">นัด</Pill>
           </Link>
         ))}
-        <Button variant="ghost" onClick={() => setForm({ mode: 'new', date: selected })}><Plus size={16} /> เพิ่มตารางวันนี้</Button>
       </section>
 
       {best && (

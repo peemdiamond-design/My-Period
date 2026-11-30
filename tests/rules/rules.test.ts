@@ -31,7 +31,7 @@ beforeEach(async () => {
   });
 });
 
-const coupleOf = (a: string, b: string, inviteCode: string) => ({ members: [a, b], inviteCode, status: 'active', names: {}, photos: {}, since: null });
+const coupleOf = (a: string, b: string, inviteCode: string) => ({ members: [a, b], inviteCode, status: 'active', names: { [a]: a, [b]: b }, photos: {}, since: null });
 
 test('private cycle is owner-only', async () => {
   await assertSucceeds(getDoc(doc(as('A'), 'users/A/private/cycle')));
@@ -46,11 +46,12 @@ test('outsider cannot read couple data', async () => {
 });
 
 test('redeem: creating a couple needs a valid invite from the other member', async () => {
-  await assertFails(setDoc(doc(as('Z'), 'couples/x'), coupleOf('Z', 'Z', 'GOOD22')));   // self
-  await assertFails(setDoc(doc(as('C'), 'couples/x'), coupleOf('Y', 'C', 'GOOD22')));   // invite is from Z, not Y
-  await assertFails(setDoc(doc(as('C'), 'couples/x'), coupleOf('Z', 'C', 'OLD222')));   // expired
-  await assertFails(setDoc(doc(as('C'), 'couples/x'), coupleOf('Z', 'D', 'GOOD22')));   // writing someone else in
-  await assertSucceeds(setDoc(doc(as('C'), 'couples/x'), coupleOf('Z', 'C', 'GOOD22')));
+  await assertFails(setDoc(doc(as('Z'), 'couples/GOOD22'), coupleOf('Z', 'Z', 'GOOD22')));   // self
+  await assertFails(setDoc(doc(as('C'), 'couples/GOOD22'), coupleOf('Y', 'C', 'GOOD22')));   // invite is from Z, not Y
+  await assertFails(setDoc(doc(as('C'), 'couples/OLD222'), coupleOf('Z', 'C', 'OLD222')));   // expired
+  await assertFails(setDoc(doc(as('C'), 'couples/GOOD22'), coupleOf('Z', 'D', 'GOOD22')));   // writing someone else in
+  await assertFails(setDoc(doc(as('C'), 'couples/other'), coupleOf('Z', 'C', 'GOOD22')));   // id must be the code
+  await assertSucceeds(setDoc(doc(as('C'), 'couples/GOOD22'), coupleOf('Z', 'C', 'GOOD22')));
 });
 
 test('invites: only create your own, nobody lists them', async () => {
@@ -146,9 +147,36 @@ test('appointment links must be https', async () => {
 test('the real redeem batch and the active-couple query are allowed', async () => {
   const db = as('C');
   const batch = writeBatch(db);
-  batch.set(doc(db, 'couples/new1'), coupleOf('Z', 'C', 'GOOD22'));
-  batch.set(doc(db, 'users/C'), { coupleId: 'new1' }, { merge: true });
+  batch.set(doc(db, 'couples/GOOD22'), coupleOf('Z', 'C', 'GOOD22'));
+  batch.set(doc(db, 'users/C'), { coupleId: 'GOOD22' }, { merge: true });
   batch.delete(doc(db, 'invites/GOOD22'));
   await assertSucceeds(batch.commit());
   await assertSucceeds(getDocs(query(collection(as('A'), 'couples'), where('members', 'array-contains', 'A'), where('status', '==', 'active'))));
+});
+
+// ---- v1.1 privacy hardening ----
+
+test('invites: strangers cannot delete someone else\'s invite', async () => {
+  await assertFails(deleteDoc(doc(as('C'), 'invites/GOOD22')));
+  await assertSucceeds(deleteDoc(doc(as('Z'), 'invites/GOOD22')));
+});
+
+test('couple: each member edits only their own name and photo', async () => {
+  await assertFails(updateDoc(doc(as('A'), 'couples/c1'), { 'names.B': 'แก้ชื่อแฟน' }));
+  await assertSucceeds(updateDoc(doc(as('A'), 'couples/c1'), { 'names.A': 'ชื่อใหม่', 'photos.A': null }));
+});
+
+test('agreement accept may carry updatedAt', async () => {
+  await assertSucceeds(updateDoc(doc(as('B'), 'couples/c1/agreements/g1'), { acceptedBy: ['A', 'B'], status: 'active', updatedAt: Date.now() }));
+});
+
+test('notifier state and push tokens are not readable by others', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore() as unknown as Firestore;
+    await setDoc(doc(db, 'system/notifier'), { lastRun: 1 });
+    await setDoc(doc(db, 'users/A/private/push'), { tokens: {} });
+  });
+  await assertFails(getDoc(doc(as('A'), 'system/notifier')));
+  await assertFails(getDoc(doc(as('B'), 'users/A/private/push')));
+  await assertSucceeds(getDoc(doc(as('A'), 'users/A/private/push')));
 });

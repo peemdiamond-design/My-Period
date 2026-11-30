@@ -55,7 +55,7 @@ function ApptForm({ open, onClose, initial }: { open: boolean; onClose: () => vo
     if (!title.trim()) return setErr('ตั้งชื่อนัดก่อน');
     if (toMinutes(slot.end) <= toMinutes(slot.start)) return setErr('เวลาจบต้องหลังเวลาเริ่ม');
     if (mapsUrl.trim() && !safeHttpsUrl(mapsUrl.trim())) return setErr('ลิงก์แผนที่ต้องขึ้นต้นด้วย https://');
-    await apptRepo.create(couple!.id, { createdBy: user!.uid, title: title.trim(), ...slot, place: place.trim() || undefined, mapsUrl: mapsUrl.trim() || undefined, note: note.trim() || undefined, status: 'pending', updatedAt: Date.now() });
+    await apptRepo.create(couple!.id, { createdBy: user!.uid, title: title.trim(), ...slot, place: place.trim() || undefined, mapsUrl: mapsUrl.trim() || undefined, note: note.trim() || undefined, status: 'pending', updatedAt: Date.now(), updatedBy: user!.uid });
     onClose(); toast(`ส่งคำชวนให้ ${partnerName} แล้ว`);
   }
 

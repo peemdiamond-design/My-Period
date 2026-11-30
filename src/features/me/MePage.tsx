@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { NotifySettings } from '../notify/NotifySettings';
 import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { keyOf, today } from '../../lib/dates';
@@ -191,6 +192,8 @@ export function MePage() {
         {lock && <Button variant="ghost" className="mt-2 w-full" onClick={() => setPinFlow('change')}>เปลี่ยน PIN</Button>}
       </Card>
 
+      <NotifySettings />
+
       <Card className="grid gap-2">
         <h2 className="font-bold">ติดตั้งแอป</h2>
         <p className="text-sm text-muted">iPhone: กดปุ่มแชร์ใน Safari → “เพิ่มไปยังหน้าจอโฮม” · Android: เมนู ⋮ → “ติดตั้งแอป”</p>
@@ -198,6 +201,7 @@ export function MePage() {
 
       <Card className="grid gap-2">
         <h2 className="font-bold">ข้อมูลของฉัน</h2>
+        <Link to="/privacy" className="flex min-h-[44px] items-center justify-between rounded-2xl border border-line px-4 text-sm font-bold">ความเป็นส่วนตัว: ใครเห็นอะไร <span aria-hidden>›</span></Link>
         <Button variant="ghost" onClick={exportAll}>ดาวน์โหลดข้อมูล (JSON)</Button>
         <Button variant="ghost" onClick={() => { if (confirm('ออกจากระบบ?')) signOut(); }}>ออกจากระบบ</Button>
         <Button variant="danger" onClick={() => setDelOpen(true)}>ลบบัญชี</Button>
@@ -206,7 +210,7 @@ export function MePage() {
       <PinSheet flow={pinFlow} onDone={(msg) => { setPinFlow(null); setLock(readLock()); if (msg) toast(msg); }} />
       <Sheet open={delOpen} onClose={() => setDelOpen(false)} title="ลบบัญชีถาวร" footer={<><span className="flex-1" /><Button variant="ghost" onClick={() => setDelOpen(false)}>ยกเลิก</Button>
         <Button variant="danger" disabled={confirmDel !== 'ลบ'} onClick={async () => { try { await deleteAccount(user.uid); writeLock(null); } catch { toast('ลบไม่สำเร็จ ลองใหม่อีกครั้ง'); } }}>ลบถาวร</Button></>}>
-        <p className="text-sm">ข้อมูลรอบเดือน ตารางของคุณ และบัญชีจะถูกลบและกู้คืนไม่ได้ การจับคู่จะสิ้นสุด แนะนำให้ดาวน์โหลดข้อมูลก่อน</p>
+        <p className="text-sm">ข้อมูลรอบเดือน ตารางของคุณ การตั้งค่าแจ้งเตือน และบัญชีจะถูกลบและกู้คืนไม่ได้ การจับคู่จะสิ้นสุด แนะนำให้ดาวน์โหลดข้อมูลก่อน</p>
         <Field label='พิมพ์ "ลบ" เพื่อยืนยัน'><input className={inputCls} value={confirmDel} onChange={(e) => setConfirmDel(e.target.value)} /></Field>
       </Sheet>
     </>

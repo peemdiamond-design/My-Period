@@ -3,7 +3,7 @@ import { Delete, Fingerprint } from 'lucide-react';
 import { Logo } from '../../ui/Logo';
 import { cx } from '../../ui/primitives';
 import { useAuth } from '../auth/AuthProvider';
-import { readLock, unb64, verifyPin, writeLock } from './pin';
+import { lockedFor, readLock, readLockout, registerFailure, unb64, verifyPin, writeLock, writeLockout } from './pin';
 
 type LockCtx = { refresh: () => void };
 const Ctx = createContext<LockCtx>({ refresh: () => {} });
@@ -36,7 +36,6 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   const [pin, setPin] = useState('');
   const [msg, setMsg] = useState('ใส่ PIN 4 หลัก');
   const [shake, setShake] = useState(false);
-  const fails = useRef(0), until = useRef(0);
   const cfg = readLock();
 
   const bio = useCallback(async () => {
@@ -55,12 +54,14 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
     const next = pin + k;
     setPin(next);
     if (next.length < 4 || !cfg) return;
-    if (Date.now() < until.current) { setMsg(`ลองใหม่ใน ${Math.ceil((until.current - Date.now()) / 1000)} วินาที`); setPin(''); return; }
-    if (await verifyPin(next, cfg)) { fails.current = 0; onUnlock(); return; }
-    fails.current++;
+    const wait = lockedFor(readLockout(), Date.now());
+    if (wait > 0) { setMsg(`ลองใหม่ใน ${Math.ceil(wait / 1000)} วินาที`); setPin(''); return; }
+    if (await verifyPin(next, cfg)) { writeLockout(null); onUnlock(); return; }
+    const s = registerFailure(readLockout(), Date.now());
+    writeLockout(s);
     setShake(true); setTimeout(() => setShake(false), 360); navigator.vibrate?.(120);
-    if (fails.current >= 5) { until.current = Date.now() + 30_000; fails.current = 0; setMsg('ผิดหลายครั้ง รอ 30 วินาที'); }
-    else setMsg(`PIN ไม่ถูกต้อง เหลือ ${5 - fails.current} ครั้ง`);
+    const w = lockedFor(s, Date.now());
+    setMsg(w > 0 ? `ผิดหลายครั้ง รอ ${Math.ceil(w / 1000)} วินาที` : `PIN ไม่ถูกต้อง เหลือ ${5 - s.fails} ครั้ง`);
     setTimeout(() => setPin(''), 200);
   }, [pin, cfg, onUnlock]);
 

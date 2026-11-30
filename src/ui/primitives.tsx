@@ -110,3 +110,26 @@ export function PageHeader({ title, sub, right }: { title: string; sub?: string;
     </div>
   );
 }
+
+/** A titled group on a page: small muted heading, optional action on the right. */
+export function Section({ title, action, children, className }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section aria-label={title} className={cx('grid gap-2', className)}>
+      <div className="flex min-h-[28px] items-center justify-between px-1">
+        <h2 className="text-sm font-bold text-muted">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** A tappable list row: label, optional detail, chevron. */
+export function RowLink({ children, detail, tone }: { children: ReactNode; detail?: ReactNode; tone?: 'accent' }) {
+  return (
+    <span className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-3">
+      <span className={cx('text-sm font-semibold', tone === 'accent' && 'text-accent')}>{children}</span>
+      <span className="flex items-center gap-2 text-sm text-muted">{detail}<span aria-hidden>›</span></span>
+    </span>
+  );
+}

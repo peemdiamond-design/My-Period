@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Logo } from '../../ui/Logo';
 import { Button, Card } from '../../ui/primitives';
 import { useAuth } from './AuthProvider';
@@ -29,7 +30,7 @@ export function SignInPage() {
           <GoogleIcon /> เข้าสู่ระบบด้วย Google
         </Button>
         {error && <p role="alert" className="rounded-xl bg-warn-bg p-3 text-sm text-warn">{error}</p>}
-        <p className="text-center text-xs text-muted">ข้อมูลของคุณเป็นส่วนตัว แฟนเห็นเฉพาะสิ่งที่คุณเลือกแชร์</p>
+        <p className="text-center text-xs text-muted">ข้อมูลของคุณเป็นส่วนตัว แฟนเห็นเฉพาะสิ่งที่คุณเลือกแชร์ · <Link to="/privacy" className="font-semibold text-accent underline">อ่านนโยบายความเป็นส่วนตัว</Link></p>
       </Card>
     </div>
   );

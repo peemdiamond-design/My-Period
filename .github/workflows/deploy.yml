@@ -25,6 +25,9 @@ jobs:
       - run: npm i -g firebase-tools
       - run: npm run test:rules
       - run: npm run build
+        env:
+          # Public Web Push (VAPID) key; push opt-in stays hidden until it is set as a repo variable.
+          VITE_FCM_VAPID_KEY: ${{ vars.FCM_VAPID_KEY }}
       # SPA deep links (/calendar, /join/CODE) on GitHub Pages
       - run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3

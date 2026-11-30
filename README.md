@@ -35,3 +35,18 @@ CI (`.github/workflows/ci.yml`) runs unit tests, build and rules tests on every 
 (Settings → Pages → Source: **GitHub Actions**). `public/CNAME` keeps the custom domain.
 
 Design + plan: `docs/superpowers/specs/`, `docs/superpowers/plans/`.
+
+## Phone notifications (Web Push)
+
+Push works without a paid Firebase plan. The app registers an FCM token per device in `users/{uid}/private/push`. `.github/workflows/notify.yml` runs `scripts/notify.ts` every ~10 minutes; it looks for changes since its last run and sends data-only web pushes. `src/sw.ts` shows them.
+
+Notification text is generic by default. Complaint text and anything about the cycle are never sent. Details live in `src/features/notify/events.ts`.
+
+One-time setup (console only):
+
+1. **Web Push key.** Go to Firebase console → Project settings → Cloud Messaging → Web Push certificates → *Generate key pair*. Copy the public key and add it as the GitHub repo **variable** `FCM_VAPID_KEY` (Settings → Secrets and variables → Actions → Variables). The opt-in stays hidden until this is set.
+2. **Sender credentials.** Go to Firebase console → Project settings → Service accounts → *Generate new private key*. Paste the whole JSON as the repo **secret** `FIREBASE_SERVICE_ACCOUNT`, then delete the downloaded file. Never commit it.
+3. **Indexes and rules.** Run `firebase deploy --only firestore` (rules and the collection-group indexes in `firestore.indexes.json`), after CI's rules tests pass.
+4. Run the *Notify* workflow once by hand (Actions → Notify → Run workflow) and check the log says `notes=… sent=…`.
+
+iPhone: push works only after *Add to Home Screen* (iOS 16.4+). The settings screen explains this.

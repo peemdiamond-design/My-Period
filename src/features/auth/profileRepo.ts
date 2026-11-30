@@ -14,6 +14,7 @@ function fromDoc(data: Record<string, unknown> | undefined, fallback: Profile): 
     coupleId: (d.coupleId as string | null) ?? null,
     cycleEnabled: (d.cycleEnabled as boolean) ?? fallback.cycleEnabled,
     cycleAsked: (d.cycleAsked as boolean) ?? fallback.cycleAsked,
+    notify: d.notify as Profile['notify'],
     theme: (d.theme as Profile['theme']) ?? 'system',
     wakeWindow: (d.wakeWindow as Profile['wakeWindow']) ?? { ...DEFAULT_WAKE },
   };
