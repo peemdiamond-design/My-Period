@@ -205,7 +205,7 @@ export function MePage() {
 
       <PinSheet flow={pinFlow} onDone={(msg) => { setPinFlow(null); setLock(readLock()); if (msg) toast(msg); }} />
       <Sheet open={delOpen} onClose={() => setDelOpen(false)} title="ลบบัญชีถาวร" footer={<><span className="flex-1" /><Button variant="ghost" onClick={() => setDelOpen(false)}>ยกเลิก</Button>
-        <Button variant="danger" disabled={confirmDel !== 'ลบ'} onClick={async () => { try { await deleteAccount(user.uid, couple?.id ?? null); writeLock(null); } catch { toast('ลบไม่สำเร็จ ลองใหม่อีกครั้ง'); } }}>ลบถาวร</Button></>}>
+        <Button variant="danger" disabled={confirmDel !== 'ลบ'} onClick={async () => { try { await deleteAccount(user.uid); writeLock(null); } catch { toast('ลบไม่สำเร็จ ลองใหม่อีกครั้ง'); } }}>ลบถาวร</Button></>}>
         <p className="text-sm">ข้อมูลรอบเดือน ตารางของคุณ และบัญชีจะถูกลบและกู้คืนไม่ได้ การจับคู่จะสิ้นสุด แนะนำให้ดาวน์โหลดข้อมูลก่อน</p>
         <Field label='พิมพ์ "ลบ" เพื่อยืนยัน'><input className={inputCls} value={confirmDel} onChange={(e) => setConfirmDel(e.target.value)} /></Field>
       </Sheet>

@@ -1,26 +1,31 @@
-import { collection, deleteDoc, doc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { deleteUser, GoogleAuthProvider, reauthenticateWithPopup } from 'firebase/auth';
 import { auth, db } from '../../lib/firebase';
+import { deletionTargets } from './deletionTargets';
 
-/** Removes my data, ends the couple, then deletes the auth user (re-authenticating if the session is old). */
-export async function deleteAccount(uid: string, coupleId: string | null): Promise<void> {
+/**
+ * Re-authenticates first (so a cancelled popup leaves everything intact), then removes my data from
+ * every couple I was ever in, ends the active couple, deletes my private docs and finally the auth user.
+ */
+export async function deleteAccount(uid: string): Promise<void> {
   const user = auth.currentUser;
   if (!user || user.uid !== uid) throw new Error('not_signed_in');
-  if (coupleId) {
-    const mine = await getDocs(query(collection(db, 'couples', coupleId, 'busy'), where('owner', '==', uid)));
+  await reauthenticateWithPopup(user, new GoogleAuthProvider());
+
+  const couples = await getDocs(query(collection(db, 'couples'), where('members', 'array-contains', uid)));
+  const withBusy = await Promise.all(couples.docs.map(async (c) => ({
+    id: c.id,
+    active: c.data().status === 'active',
+    myBusyIds: (await getDocs(query(collection(db, 'couples', c.id, 'busy'), where('owner', '==', uid)))).docs.map((d) => d.id),
+  })));
+
+  const paths = deletionTargets(uid, withBusy);
+  for (let i = 0; i < paths.length; i += 400) {
     const b = writeBatch(db);
-    mine.docs.forEach((d) => b.delete(d.ref));
-    b.delete(doc(db, 'couples', coupleId, 'cycleShare', uid));
+    paths.slice(i, i + 400).forEach((p) => b.delete(doc(db, p)));
     await b.commit();
-    await updateDoc(doc(db, 'couples', coupleId), { status: 'ended', endedBy: uid, endedAt: serverTimestamp() }).catch(() => {});
   }
-  await deleteDoc(doc(db, 'users', uid, 'private', 'cycle'));
-  await deleteDoc(doc(db, 'users', uid));
-  try {
-    await deleteUser(user);
-  } catch (e) {
-    if ((e as { code?: string }).code !== 'auth/requires-recent-login') throw e;
-    await reauthenticateWithPopup(user, new GoogleAuthProvider());
-    await deleteUser(user);
-  }
+  await Promise.all(withBusy.filter((c) => c.active).map((c) =>
+    updateDoc(doc(db, 'couples', c.id), { status: 'ended', endedBy: uid, endedAt: serverTimestamp() }).catch(() => {})));
+  await deleteUser(user);
 }
