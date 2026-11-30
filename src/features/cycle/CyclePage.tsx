@@ -9,6 +9,7 @@ import { useCycle } from './CycleProvider';
 import { cycleRepo } from './cycleRepo';
 import { CycleStatusCard } from './CycleStatusCard';
 import { LogSheet } from './LogSheet';
+import { PROTECTION_TH } from './model';
 
 export function CyclePage() {
   const { user } = useAuth();
@@ -17,6 +18,7 @@ export function CyclePage() {
   const [view, setView] = useState(() => { const t = today(); return new Date(t.getFullYear(), t.getMonth(), 1); });
   const [open, setOpen] = useState<string | null>(null);
   const [range, setRange] = useState<{ on: boolean; start: string | null }>({ on: false, start: null });
+  const [loveOnly, setLoveOnly] = useState(false);
 
   const y = view.getFullYear(), m = view.getMonth();
   const first = new Date(y, m, 1).getDay();
@@ -51,6 +53,7 @@ export function CyclePage() {
         </div>
         <div className="flex gap-2">
           <Chip selected={range.on} onClick={() => setRange({ on: !range.on, start: null })}>บันทึกเป็นช่วง</Chip>
+          <Chip selected={loveOnly} onClick={() => setLoveOnly(!loveOnly)}>🤎 เฉพาะวันที่มี</Chip>
         </div>
         {range.on && <p className="rounded-xl bg-pill-bg p-2 text-sm text-pill-ink">{range.start ? `เริ่ม ${parseKey(range.start).getDate()} — แตะวันสุดท้าย` : 'แตะวันแรกของประจำเดือน'}</p>}
         <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted">{THAI_WEEKDAYS_SHORT.map((d) => <span key={d}>{d}</span>)}</div>
@@ -62,12 +65,16 @@ export function CyclePage() {
             const isP = !!e?.isPeriod, isPred = !isP && model.predicted.has(key);
             const isF = model.fertile.has(key), isO = model.ovulation.has(key);
             const hasNote = !!(e && ((e.note || '').trim() || e.moods?.length || e.symptoms?.length));
+            const isS = !!e?.isSex;
+            const label = [key, isP && 'ประจำเดือน', isS && `มีเพศสัมพันธ์${e?.sexProtection ? ` (${PROTECTION_TH[e.sexProtection]})` : ''}`].filter(Boolean).join(', ');
             return (
-              <button key={key} onClick={() => tapDay(key)} aria-label={key}
+              <button key={key} onClick={() => tapDay(key)} aria-label={label}
                 className={cx('relative grid aspect-square place-items-center rounded-xl text-sm transition',
                   isP ? 'bg-accent font-bold text-on-accent' : isPred ? 'border-2 border-dashed border-accent text-accent' : isF ? 'bg-ok-bg text-ok' : 'bg-card',
-                  key === tk && 'ring-2 ring-ink', range.start === key && 'ring-2 ring-accent')}>
+                  key === tk && 'ring-2 ring-ink', range.start === key && 'ring-2 ring-accent',
+                  loveOnly && !isS && 'opacity-30')}>
                 {i + 1}
+                {isS && <span aria-hidden className="absolute left-0.5 top-0 text-[10px] leading-none">🤎</span>}
                 {isO && <span className="absolute right-1 top-1 h-2 w-2 rounded-full border-2 border-ok" />}
                 {hasNote && <span className="absolute bottom-1 h-1 w-1 rounded-full bg-current opacity-70" />}
               </button>
@@ -79,6 +86,7 @@ export function CyclePage() {
           <span className="flex items-center gap-1"><i className="h-3 w-3 rounded border-2 border-dashed border-accent" />คาดการณ์</span>
           <span className="flex items-center gap-1"><i className="h-3 w-3 rounded bg-ok-bg" />เจริญพันธุ์</span>
           <span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-full border-2 border-ok" />วันตกไข่</span>
+          <span className="flex items-center gap-1"><span aria-hidden className="text-[11px]">🤎</span>มีเพศสัมพันธ์</span>
         </div>
       </Card>
       <p className="text-center text-xs text-muted">การคาดการณ์เป็นค่าประมาณ ไม่ใช่วิธีคุมกำเนิด</p>
