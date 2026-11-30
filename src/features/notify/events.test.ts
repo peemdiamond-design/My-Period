@@ -54,3 +54,16 @@ test('cycle reminder is discreet and fires 2 days before and on the day', () => 
   expect(`${r.title} ${r.body}`).not.toMatch(/ประจำเดือน|รอบเดือน|period/i);
   expect(cycleNote('A', computeModel(entries, new Date(2026, 10, 25), { cycleLength: 28, periodLength: 5 }))).toBeNull();
 });
+
+import { examNote } from './events';
+
+test('exam reminder goes to the owner the day before, without the course name if private', () => {
+  const item = { owner: 'A', title: 'สอบ CN201', private: false, examId: 'e1', date: '2027-03-03' };
+  const n = examNote(item, '2027-03-03')!;
+  expect(n).toMatchObject({ to: 'A', kind: 'appts', title: 'พรุ่งนี้มีสอบ', url: '/calendar' });
+  expect(render(n, { appts: true, us: true, cycle: false, details: true }).body).toBe('สอบ CN201');
+  const priv = examNote({ ...item, private: true, title: '' }, '2027-03-03')!;
+  expect(render(priv, { appts: true, us: true, cycle: false, details: true }).body).toBe('เปิดแอปเพื่อดูรายละเอียด');
+  expect(examNote({ ...item, examId: undefined }, '2027-03-03')).toBeNull();
+  expect(examNote(item, '2027-03-04')).toBeNull();
+});

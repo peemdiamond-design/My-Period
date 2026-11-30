@@ -8,9 +8,9 @@ import { applicationDefault, cert, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore, Timestamp, type DocumentSnapshot } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
 import { computeModel, type Entries } from '../src/features/cycle/model';
-import { keyOf } from '../src/lib/dates';
+import { addDaysKey, keyOf } from '../src/lib/dates';
 import {
-  agreementNote, apptNote, complaintNote, cycleNote, DEFAULT_PREFS, render, thanksNote, wants,
+  agreementNote, apptNote, complaintNote, cycleNote, DEFAULT_PREFS, examNote, render, thanksNote, wants,
   type CoupleInfo, type Note, type Prefs,
 } from '../src/features/notify/events';
 
@@ -76,6 +76,15 @@ async function main() {
     }
   }
 
+  // Exam reminders (timetable), once per Bangkok day after REMINDER_HOUR, for exams tomorrow.
+  let examDay: string | undefined = state.examDay;
+  if (bkk.getUTCHours() >= REMINDER_HOUR && examDay !== bkkDay) {
+    const tomorrow = addDaysKey(bkkDay, 1);
+    const exams = await db.collectionGroup('busy').where('date', '==', tomorrow).get();
+    for (const d of exams.docs) add(examNote(d.data() as never, tomorrow));
+    examDay = bkkDay;
+  }
+
   let sent = 0, dropped = 0;
   const prefsCache = new Map<string, { prefs: Prefs; tokens: string[] }>();
   for (const n of notes) {
@@ -100,7 +109,7 @@ async function main() {
     }
   }
 
-  await stateRef.set({ lastRun: now, cycleSent }, { merge: false });
+  await stateRef.set({ lastRun: now, cycleSent, ...(examDay ? { examDay } : {}) }, { merge: false });
   console.log(`notes=${notes.length} sent=${sent} droppedTokens=${dropped}`);
 }
 
