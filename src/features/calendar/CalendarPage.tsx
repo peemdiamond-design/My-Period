@@ -1,32 +1,33 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import { addDaysKey, fromMinutes, keyOf, parseKey, shortThai, startOfWeekKey, THAI_MONTHS_SHORT, THAI_WEEKDAYS_SHORT, today } from '../../lib/dates';
+import { ChevronLeft, ChevronRight, Lock, Plus, Repeat as RepeatIcon } from 'lucide-react';
+import { addDaysKey, fromMinutes, keyOf, parseKey, shortThai, THAI_MONTHS, THAI_WEEKDAYS, THAI_WEEKDAYS_SHORT, today } from '../../lib/dates';
 import { useAuth } from '../auth/AuthProvider';
 import { DEFAULT_WAKE } from '../auth/profile';
 import { useCouple } from '../couple/CoupleProvider';
-import { Button, Card, cx, EmptyState, PageHeader, Pill } from '../../ui/primitives';
+import { Button, Card, cx, EmptyState, PageHeader, Pill, Sheet } from '../../ui/primitives';
 import { useBusy } from './busyRepo';
 import { BusyForm, type BusyFormTarget } from './BusyForm';
 import { bestSlot, commonFree } from './freeTime';
-import { displayTitle, type Occurrence } from './recurrence';
+import { dayMarks, monthGridKeys, timeText } from './monthGrid';
+import { displayTitle, repeatLabel, type Occurrence } from './recurrence';
 import { useOccurrences } from './useOccurrences';
 
-const DAY_START = 8 * 60, DAY_END = 24 * 60, SPAN = DAY_END - DAY_START, HEIGHT = 360;
-const y = (m: number) => ((Math.min(Math.max(m, DAY_START), DAY_END) - DAY_START) / SPAN) * HEIGHT;
 export const slotText = (date: string, s: number, e: number) => `${shortThai(date)} · ${fromMinutes(s)}–${fromMinutes(e)}`;
+const apptLink = (date: string, s: number, e: number) => `/appointments/new?date=${date}&start=${fromMinutes(s)}&end=${fromMinutes(Math.min(e, 1439))}`;
 
 export function CalendarPage() {
   const { user, profile } = useAuth();
   const { couple, partnerId, partnerName } = useCouple();
   const items = useBusy();
-  const [weekStart, setWeekStart] = useState(() => startOfWeekKey(keyOf(today())));
-  const [form, setForm] = useState<BusyFormTarget>(null);
-  const weekEnd = addDaysKey(weekStart, 6);
-  const occ = useOccurrences(weekStart, weekEnd);
-  const wake = profile?.wakeWindow ?? DEFAULT_WAKE;
   const tk = keyOf(today());
-  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDaysKey(weekStart, i)), [weekStart]);
+  const [view, setView] = useState(() => { const t = today(); return { y: t.getFullYear(), m: t.getMonth() }; });
+  const [selected, setSelected] = useState(tk);
+  const [detail, setDetail] = useState<Occurrence | null>(null);
+  const [form, setForm] = useState<BusyFormTarget>(null);
+  const grid = useMemo(() => monthGridKeys(view.y, view.m), [view]);
+  const occ = useOccurrences(grid[0], grid[grid.length - 1]);
+  const wake = profile?.wakeWindow ?? DEFAULT_WAKE;
 
   if (!couple || !user || !partnerId) {
     return (
@@ -36,77 +37,117 @@ export function CalendarPage() {
       </>
     );
   }
-  const members: [string, string] = [user.uid, partnerId];
-  const best = bestSlot(occ, members, weekStart < tk ? tk : weekStart, weekEnd, wake);
-  const ws = parseKey(weekStart), we = parseKey(weekEnd);
-
-  function openOcc(o: Occurrence) {
-    if (o.owner !== user!.uid) return;
-    const it = items.find((i) => i.id === o.itemId);
-    if (it) setForm({ mode: 'edit', item: it, date: o.date });
+  const me = user.uid;
+  const members: [string, string] = [me, partnerId];
+  const myName = profile?.nickname ?? 'ฉัน';
+  const ownerName = (o: Occurrence) => (o.owner === '*' ? 'นัดของเรา' : o.owner === me ? myName : partnerName);
+  const monthPrefix = `${view.y}-${String(view.m + 1).padStart(2, '0')}`;
+  const shift = (n: number) => setView(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; });
+  function goToday() { const t = today(); setView({ y: t.getFullYear(), m: t.getMonth() }); setSelected(tk); }
+  function pick(key: string) {
+    setSelected(key);
+    if (!key.startsWith(monthPrefix)) { const d = parseKey(key); setView({ y: d.getFullYear(), m: d.getMonth() }); }
   }
+
+  const dayOcc = occ.filter((o) => o.date === selected);
+  const free = commonFree(occ, members, selected, wake);
+  const sd = parseKey(selected);
+  const bestFrom = tk > grid[0] ? tk : grid[0];
+  const bestTo = addDaysKey(bestFrom, 6) < grid[grid.length - 1] ? addDaysKey(bestFrom, 6) : grid[grid.length - 1];
+  const best = bestFrom <= bestTo ? bestSlot(occ, members, bestFrom, bestTo, wake) : null;
+  const detailItem = detail && !detail.itemId.startsWith('appt:') ? items.find((i) => i.id === detail.itemId) : undefined;
 
   return (
     <>
-      <PageHeader
-        title="ปฏิทินของเรา"
-        sub={`${ws.getDate()} ${THAI_MONTHS_SHORT[ws.getMonth()]} – ${we.getDate()} ${THAI_MONTHS_SHORT[we.getMonth()]}`}
-        right={<Button className="min-h-[40px] px-3" onClick={() => setForm({ mode: 'new', date: weekStart <= tk && tk <= weekEnd ? tk : weekStart })}><Plus size={16} /> ตารางของฉัน</Button>}
-      />
-      <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-        <span className="flex items-center gap-1"><i className="h-3 w-3 rounded bg-me" />{profile?.nickname ?? 'ฉัน'} ไม่ว่าง</span>
-        <span className="flex items-center gap-1"><i className="h-3 w-3 rounded bg-her" />{partnerName} ไม่ว่าง</span>
-        <span className="flex items-center gap-1"><i className="h-3 w-3 rounded border-[1.5px] border-dashed border-both" />ว่างตรงกัน</span>
-      </div>
-      <Card className="p-3">
-        <div className="mb-2 flex items-center justify-between">
-          <button aria-label="สัปดาห์ก่อน" className="grid h-10 w-10 place-items-center rounded-full border border-line" onClick={() => setWeekStart(addDaysKey(weekStart, -7))}><ChevronLeft size={18} /></button>
-          <button className="text-sm font-semibold" onClick={() => setWeekStart(startOfWeekKey(tk))}>สัปดาห์นี้</button>
-          <button aria-label="สัปดาห์ถัดไป" className="grid h-10 w-10 place-items-center rounded-full border border-line" onClick={() => setWeekStart(addDaysKey(weekStart, 7))}><ChevronRight size={18} /></button>
+      <PageHeader title="ปฏิทินของเรา" right={<Button className="min-h-[40px] px-3" onClick={() => setForm({ mode: 'new', date: selected })}><Plus size={16} /> ตารางของฉัน</Button>} />
+      <Card className="grid gap-3 p-3">
+        <div className="flex items-center justify-between">
+          <button aria-label="เดือนก่อน" className="grid h-10 w-10 place-items-center rounded-full border border-line" onClick={() => shift(-1)}><ChevronLeft size={18} /></button>
+          <span className="font-bold">{THAI_MONTHS[view.m]} {view.y + 543}</span>
+          <button aria-label="เดือนถัดไป" className="grid h-10 w-10 place-items-center rounded-full border border-line" onClick={() => shift(1)}><ChevronRight size={18} /></button>
         </div>
-        <div className="grid grid-cols-[24px_repeat(7,1fr)] gap-1">
-          <span />
-          {days.map((d) => (
-            <button key={d} onClick={() => setForm({ mode: 'new', date: d })} className={cx('pb-1 text-center text-[11px] leading-tight', d === tk ? 'font-bold text-accent' : 'text-muted')}>
-              {THAI_WEEKDAYS_SHORT[parseKey(d).getDay()]}<br />{parseKey(d).getDate()}
-            </button>
-          ))}
-          <div className="relative" style={{ height: HEIGHT }}>
-            {[8, 12, 16, 20].map((h) => <span key={h} className="absolute right-0.5 text-[9px] text-muted" style={{ top: y(h * 60) - 4 }}>{h}</span>)}
-          </div>
-          {days.map((d) => {
-            const dayOcc = occ.filter((o) => o.date === d);
-            const free = commonFree(occ, members, d, wake);
+        {selected !== tk && <button className="justify-self-center rounded-full bg-pill-bg px-3 py-1 text-xs font-semibold text-pill-ink" onClick={goToday}>กลับไปวันนี้</button>}
+        <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted">{THAI_WEEKDAYS_SHORT.map((d) => <span key={d}>{d}</span>)}</div>
+        <div className="grid grid-cols-7 gap-1" role="grid">
+          {grid.map((key) => {
+            const d = parseKey(key);
+            const inMonth = key.startsWith(monthPrefix);
+            const isToday = key === tk, isSel = key === selected;
+            const mk = dayMarks(occ, key, me);
+            const label = [key, isToday && 'วันนี้', mk.me && `${myName}มีตาราง`, mk.partner && `${partnerName}มีตาราง`, mk.both && 'มีนัด'].filter(Boolean).join(', ');
             return (
-              <div key={d} className="relative overflow-hidden rounded-lg border border-line bg-card" style={{ height: HEIGHT }}>
-                {dayOcc.map((o, i) => {
-                  const mine = o.owner === user.uid, both = o.owner === '*';
-                  return (
-                    <button key={`${o.itemId}${i}`} onClick={() => openOcc(o)} title={displayTitle(o, user.uid)}
-                      className={cx('absolute overflow-hidden rounded px-0.5 text-left text-[8px] leading-tight', both ? 'inset-x-0.5 bg-accent text-on-accent' : mine ? 'left-0.5 right-1/2 bg-me' : 'left-1/2 right-0.5 bg-her')}
-                      style={{ top: y(o.startMin), height: Math.max(6, y(o.endMin) - y(o.startMin)) }}>
-                      {y(o.endMin) - y(o.startMin) > 18 ? displayTitle(o, user.uid) : ''}
-                    </button>
-                  );
-                })}
-                {free.map((f) => (
-                  <Link key={f.startMin} to={`/appointments/new?date=${d}&start=${fromMinutes(f.startMin)}&end=${fromMinutes(Math.min(f.endMin, 1439))}`} aria-label={`ว่างตรงกัน ${slotText(d, f.startMin, f.endMin)}`}
-                    className="absolute inset-x-0.5 rounded border-[1.5px] border-dashed border-both" style={{ top: y(f.startMin), height: y(f.endMin) - y(f.startMin) }} />
-                ))}
-              </div>
+              <button key={key} onClick={() => pick(key)} aria-label={label} aria-pressed={isSel} aria-current={isToday ? 'date' : undefined}
+                className={cx('flex aspect-square flex-col items-center justify-center gap-1 rounded-xl text-sm transition',
+                  'bg-card', isSel && 'ring-2 ring-accent', !inMonth && 'opacity-40')}>
+                <span className={cx('grid h-7 w-7 place-items-center rounded-full leading-none', isToday ? 'bg-accent font-bold text-on-accent' : isSel && 'font-bold')}>{d.getDate()}</span>
+                <span className="flex h-1.5 gap-0.5" aria-hidden>
+                  {mk.me && <i className="h-1.5 w-1.5 rounded-full bg-me" />}
+                  {mk.partner && <i className="h-1.5 w-1.5 rounded-full bg-her" />}
+                  {mk.both && <i className="h-1.5 w-1.5 rounded-full bg-accent" />}
+                </span>
+              </button>
             );
           })}
         </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+          <span className="flex items-center gap-1"><i className="grid h-4 w-4 place-items-center rounded-full bg-accent text-[9px] font-bold text-on-accent">{today().getDate()}</i>วันนี้</span>
+          <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-me" />{myName}</span>
+          <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-her" />{partnerName}</span>
+          <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-accent" />นัดของเรา</span>
+        </div>
       </Card>
-      {best ? (
+
+      <section aria-label="ตารางวันที่เลือก" className="grid gap-2">
+        <div className="flex items-center gap-2">
+          <h2 className="font-bold">{THAI_WEEKDAYS[sd.getDay()]} {sd.getDate()} {THAI_MONTHS[sd.getMonth()]}</h2>
+          {selected === tk && <Pill className="py-0.5 text-xs">วันนี้</Pill>}
+        </div>
+        {dayOcc.length === 0 && <Card><p className="text-sm text-muted">ทั้งคู่ยังไม่มีตารางวันนี้</p></Card>}
+        {[...dayOcc.map((o) => ({ at: o.startMin, o })), ...free.map((f) => ({ at: f.startMin, f }))]
+          .sort((a, b) => a.at - b.at)
+          .map((row, i) => 'o' in row ? (() => { const o = row.o; return (
+          <button key={`${o.itemId}${i}`} onClick={() => setDetail(o)}
+            className="flex items-center gap-3 rounded-card border border-line bg-card p-3 text-left">
+            <i className={cx('h-10 w-1.5 shrink-0 rounded-full', o.owner === '*' ? 'bg-accent' : o.owner === me ? 'bg-me' : 'bg-her')} aria-hidden />
+            <span className="w-24 shrink-0 text-sm font-semibold tabular-nums">{timeText(o.startMin, o.endMin)}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{displayTitle(o, me)}</span>
+              <span className="block text-xs text-muted">{ownerName(o)}</span>
+            </span>
+            <ChevronRight size={16} className="shrink-0 text-muted" />
+          </button>
+          ); })() : (
+          <Link key={`free${row.f.startMin}`} to={apptLink(selected, row.f.startMin, row.f.endMin)} aria-label={`ว่างตรงกัน ${slotText(selected, row.f.startMin, row.f.endMin)} นัดเลย`}
+            className="flex items-center justify-between gap-3 rounded-card border-[1.5px] border-dashed border-both p-3 text-sm">
+            <span><b className="tabular-nums">{timeText(row.f.startMin, row.f.endMin)}</b> <span className="text-muted">ว่างตรงกัน</span></span>
+            <Pill className="py-1 text-xs">นัด</Pill>
+          </Link>
+        ))}
+        <Button variant="ghost" onClick={() => setForm({ mode: 'new', date: selected })}><Plus size={16} /> เพิ่มตารางวันนี้</Button>
+      </section>
+
+      {best && (
         <Card className="flex items-center justify-between gap-3">
-          <div><p className="font-bold">ว่างตรงกันนานสุด</p><p className="text-sm text-muted">{slotText(best.date, best.startMin, best.endMin)}</p></div>
-          <Link to={`/appointments/new?date=${best.date}&start=${fromMinutes(best.startMin)}&end=${fromMinutes(Math.min(best.startMin + 180, best.endMin, 1439))}`}><Pill className="py-1.5 text-sm">นัดเลย</Pill></Link>
+          <div><p className="font-bold">ว่างตรงกันนานสุด 7 วันนี้</p><p className="text-sm text-muted">{slotText(best.date, best.startMin, best.endMin)}</p></div>
+          <Link to={apptLink(best.date, best.startMin, Math.min(best.startMin + 180, best.endMin))}><Pill className="py-1.5 text-sm">นัดเลย</Pill></Link>
         </Card>
-      ) : (
-        <Card><p className="text-sm text-muted">สัปดาห์นี้ไม่มีช่วงที่ว่างตรงกันเกิน 1 ชม.</p></Card>
       )}
-      <p className="text-center text-xs text-muted">แตะวันที่เพื่อเพิ่มตาราง · แตะกรอบเส้นประเพื่อนัด · ช่วงเวลา {wake.start}–{wake.end}</p>
+      <p className="text-center text-xs text-muted">ช่วงที่นับว่าว่าง {wake.start}–{wake.end}</p>
+
+      <Sheet open={!!detail} onClose={() => setDetail(null)} title={detail ? displayTitle(detail, me) : ''}
+        footer={detail && (detail.owner === me && detailItem
+          ? <Button onClick={() => { setForm({ mode: 'edit', item: detailItem, date: detail.date }); setDetail(null); }}>แก้ไข</Button>
+          : detail.owner === '*' ? <Link to="/appointments"><Button>ดูนัดทั้งหมด</Button></Link> : undefined)}>
+        {detail && (
+          <dl className="grid grid-cols-[88px_1fr] gap-x-3 gap-y-2 text-sm">
+            <dt className="text-muted">วันที่</dt><dd>{THAI_WEEKDAYS[parseKey(detail.date).getDay()]} {shortThai(detail.date)}</dd>
+            <dt className="text-muted">เวลา</dt><dd className="tabular-nums">{timeText(detail.startMin, detail.endMin)}</dd>
+            <dt className="text-muted">ของ</dt><dd>{ownerName(detail)}</dd>
+            {detailItem && <><dt className="text-muted">ทำซ้ำ</dt><dd className="flex items-center gap-1"><RepeatIcon size={14} aria-hidden />{repeatLabel(detailItem.repeat)}</dd></>}
+            {detail.private && <><dt className="text-muted">ความเป็นส่วนตัว</dt><dd className="flex items-center gap-1"><Lock size={14} aria-hidden />{detail.owner === me ? 'แฟนเห็นแค่ว่า "ไม่ว่าง"' : 'แฟนตั้งเป็นส่วนตัว'}</dd></>}
+          </dl>
+        )}
+      </Sheet>
       <BusyForm target={form} onClose={() => setForm(null)} />
     </>
   );
