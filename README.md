@@ -42,11 +42,13 @@ Push works without a paid Firebase plan. The app registers an FCM token per devi
 
 Notification text is generic by default. Complaint text and anything about the cycle are never sent. Details live in `src/features/notify/events.ts`.
 
-One-time setup (console only):
+Setup (done 2026-11-30):
 
-1. **Web Push key.** Go to Firebase console → Project settings → Cloud Messaging → Web Push certificates → *Generate key pair*. Copy the public key and add it as the GitHub repo **variable** `FCM_VAPID_KEY` (Settings → Secrets and variables → Actions → Variables). The opt-in stays hidden until this is set.
-2. **Sender credentials.** Go to Firebase console → Project settings → Service accounts → *Generate new private key*. Paste the whole JSON as the repo **secret** `FIREBASE_SERVICE_ACCOUNT`, then delete the downloaded file. Never commit it.
-3. **Indexes and rules.** Run `firebase deploy --only firestore` (rules and the collection-group indexes in `firestore.indexes.json`), after CI's rules tests pass.
-4. Run the *Notify* workflow once by hand (Actions → Notify → Run workflow) and check the log says `notes=… sent=…`.
+1. **Web Push key**: repo **variable** `FCM_VAPID_KEY` (public key from Firebase → Cloud Messaging → Web Push certificates).
+2. **Sender credentials, keyless**: Google Cloud Workload Identity Federation. Pool `github`, provider `github-actions` (issuer `https://token.actions.githubusercontent.com`), with the condition `assertion.repository == 'peemdiamond-design/My-Period' && assertion.ref == 'refs/heads/main'`. That repo has *Workload Identity User* on `firebase-adminsdk-fbsvc@my-period-d2e81.iam.gserviceaccount.com`. No JSON key exists; don't create one.
+3. **Indexes and rules**: `firebase deploy --only firestore` (deployed).
+4. To test: Actions → Notify → Run workflow; the log shows `notes=… sent=…`.
+
+Scheduled workflows pause after 60 days without repo activity; re-enable Notify in the Actions tab if that happens.
 
 iPhone: push works only after *Add to Home Screen* (iOS 16.4+). The settings screen explains this.

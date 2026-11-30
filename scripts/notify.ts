@@ -2,9 +2,9 @@
  * FanFlow notification sender. Runs every ~10 minutes from GitHub Actions (.github/workflows/notify.yml).
  * Spark plan has no Cloud Functions, so this polls for changes since the last run and sends FCM web pushes.
  *
- * Needs FIREBASE_SERVICE_ACCOUNT (service-account JSON) in the environment. Never logs message text or tokens.
+ * Signs in keyless via Workload Identity Federation (see notify.yml). Never logs message text or tokens.
  */
-import { cert, initializeApp } from 'firebase-admin/app';
+import { applicationDefault, cert, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore, Timestamp, type DocumentSnapshot } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
 import { computeModel, type Entries } from '../src/features/cycle/model';
@@ -14,9 +14,11 @@ import {
   type CoupleInfo, type Note, type Prefs,
 } from '../src/features/notify/events';
 
+// Keyless by default: GitHub OIDC → Workload Identity Federation → firebase-adminsdk service account
+// (google-github-actions/auth sets GOOGLE_APPLICATION_CREDENTIALS). A JSON key still works if provided.
 const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-if (!raw) { console.log('FIREBASE_SERVICE_ACCOUNT not set; skipping.'); process.exit(0); }
-initializeApp({ credential: cert(JSON.parse(raw)) });
+if (!raw && !process.env.GOOGLE_APPLICATION_CREDENTIALS) { console.log('No Google credentials; skipping.'); process.exit(0); }
+initializeApp({ credential: raw ? cert(JSON.parse(raw)) : applicationDefault(), projectId: 'my-period-d2e81' });
 const db = getFirestore();
 const messaging = getMessaging();
 
