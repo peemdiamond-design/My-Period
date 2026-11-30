@@ -16,6 +16,11 @@ export type BusyItem = {
   end?: string;
   repeat: Repeat;
   exceptions: string[];
+  /** Set when generated from the timetable (ตารางเรียน). */
+  courseId?: string;
+  sessionId?: string;
+  examId?: string;
+  color?: string;
 };
 
 export type Occurrence = { itemId: string; owner: string; date: string; startMin: number; endMin: number; title: string; private: boolean };
