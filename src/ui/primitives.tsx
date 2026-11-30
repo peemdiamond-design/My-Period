@@ -82,7 +82,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
           <h3 className="text-lg font-bold">{title}</h3>
           <button aria-label="ปิด" onClick={onClose} className="grid h-10 w-10 place-items-center rounded-full border border-line"><X size={18} /></button>
         </div>
-        <div className="grid gap-4 overflow-y-auto px-5 pb-4">{children}</div>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto overflow-x-hidden px-5 pb-4">{children}</div>
         {footer && <div className="flex gap-2 border-t border-line px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3">{footer}</div>}
       </div>
     </dialog>
@@ -114,7 +114,7 @@ export function PageHeader({ title, sub, right }: { title: string; sub?: string;
 /** A titled group on a page: small muted heading, optional action on the right. */
 export function Section({ title, action, children, className }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section aria-label={title} className={cx('grid gap-2', className)}>
+    <section aria-label={title} className={cx('grid grid-cols-[minmax(0,1fr)] gap-2', className)}>
       <div className="flex min-h-[28px] items-center justify-between px-1">
         <h2 className="text-sm font-bold text-muted">{title}</h2>
         {action}

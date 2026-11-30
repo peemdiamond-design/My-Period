@@ -70,7 +70,7 @@ export function TimetablePage() {
         ))}
       </div>
 
-      <section aria-label="คาบเรียนของวันที่เลือก" className="grid gap-2">
+      <section aria-label="คาบเรียนของวันที่เลือก" className="grid grid-cols-[minmax(0,1fr)] gap-2">
         <h2 className="px-1 text-sm font-bold text-muted">วัน{THAI_WEEKDAYS[day]}</h2>
         {loaded && todays.length === 0 && <Card><p className="text-sm text-muted">ไม่มีเรียนวัน{THAI_WEEKDAYS[day]}</p></Card>}
         {todays.map(({ courseId, sessionId, course: c, session: s }) => (

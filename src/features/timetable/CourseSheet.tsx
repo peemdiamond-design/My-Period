@@ -51,7 +51,7 @@ export function CourseSheet({ target, onClose, onSave, onDelete }: { target: Cou
         <span className="flex-1" />
         <Button onClick={save}>บันทึกวิชา</Button>
       </>}>
-      <div className="grid grid-cols-[110px_1fr] gap-3">
+      <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-3">
         <Field label="รหัสวิชา"><input className={inputCls} value={c.code ?? ''} onChange={(e) => setC({ ...c, code: e.target.value })} placeholder="CN201" /></Field>
         <Field label="ชื่อวิชา"><input className={inputCls} value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} placeholder="Data Structures" /></Field>
       </div>
@@ -79,10 +79,8 @@ export function CourseSheet({ target, onClose, onSave, onDelete }: { target: Cou
               <Field label="จบ"><input type="time" step={900} className={inputCls} value={s.end} onChange={(e) => setSession(id, { end: e.target.value })} /></Field>
             </div>
             <div className="flex flex-wrap gap-1">{TU_SLOTS.map(([a, b]) => <Chip key={a + b} className="px-2 text-xs" selected={s.start === a && s.end === b} onClick={() => setSession(id, { start: a, end: b })}>{a}–{b}</Chip>)}</div>
-            <div className="grid grid-cols-[1fr_auto] items-end gap-2">
-              <Field label="ห้อง"><input className={inputCls} value={s.room ?? ''} onChange={(e) => setSession(id, { room: e.target.value || undefined })} placeholder="ไม่บังคับ" /></Field>
-              <div className="flex gap-1">{(Object.keys(KIND_TH) as SessionKind[]).map((k) => <Chip key={k} className="px-2" selected={s.kind === k} onClick={() => setSession(id, { kind: k })}>{KIND_TH[k]}</Chip>)}</div>
-            </div>
+            <Field label="ห้อง"><input className={inputCls} value={s.room ?? ''} onChange={(e) => setSession(id, { room: e.target.value || undefined })} placeholder="ไม่บังคับ" /></Field>
+            <div className="flex flex-wrap gap-1" role="group" aria-label="ประเภทคาบ">{(Object.keys(KIND_TH) as SessionKind[]).map((k) => <Chip key={k} className="px-3" selected={s.kind === k} onClick={() => setSession(id, { kind: k })}>{KIND_TH[k]}</Chip>)}</div>
             {Object.keys(c.sessions).length > 1 && <button className="flex items-center gap-1 justify-self-end text-sm text-muted" onClick={() => removeSession(id)}><Trash2 size={14} /> ลบคาบนี้</button>}
           </div>
         ))}
@@ -92,11 +90,15 @@ export function CourseSheet({ target, onClose, onSave, onDelete }: { target: Cou
       <div className="grid gap-3">
         <p className="font-bold">วันสอบ</p>
         {Object.entries(c.exams).map(([id, e]) => (
-          <div key={id} className="grid grid-cols-[1fr_88px_88px_auto] items-end gap-2">
-            <Field label="วันที่สอบ"><input type="date" className={inputCls} value={e.date} onChange={(ev) => setExam(id, { date: ev.target.value })} /></Field>
-            <Field label="เริ่มสอบ"><input type="time" className={inputCls} value={e.start ?? ''} onChange={(ev) => setExam(id, { start: ev.target.value || undefined })} /></Field>
-            <Field label="จบสอบ"><input type="time" className={inputCls} value={e.end ?? ''} onChange={(ev) => setExam(id, { end: ev.target.value || undefined })} /></Field>
-            <button aria-label="ลบวันสอบ" className="grid h-11 w-9 place-items-center text-muted" onClick={() => removeExam(id)}><Trash2 size={16} /></button>
+          <div key={id} className="grid gap-2 rounded-2xl border border-line p-3">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+              <Field label="วันที่สอบ"><input type="date" className={inputCls} value={e.date} onChange={(ev) => setExam(id, { date: ev.target.value })} /></Field>
+              <button aria-label="ลบวันสอบ" className="grid h-11 w-10 place-items-center text-muted" onClick={() => removeExam(id)}><Trash2 size={16} /></button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="เริ่มสอบ"><input type="time" className={inputCls} value={e.start ?? ''} onChange={(ev) => setExam(id, { start: ev.target.value || undefined })} /></Field>
+              <Field label="จบสอบ"><input type="time" className={inputCls} value={e.end ?? ''} onChange={(ev) => setExam(id, { end: ev.target.value || undefined })} /></Field>
+            </div>
           </div>
         ))}
         <Button variant="ghost" onClick={() => setC({ ...c, exams: { ...c.exams, [newId()]: { date: '' } } })}>+ เพิ่มวันสอบ</Button>

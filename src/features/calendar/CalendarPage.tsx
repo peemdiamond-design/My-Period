@@ -100,7 +100,7 @@ export function CalendarPage() {
         </div>
       </Card>
 
-      <section aria-label="ตารางวันที่เลือก" className="grid gap-2">
+      <section aria-label="ตารางวันที่เลือก" className="grid grid-cols-[minmax(0,1fr)] gap-2">
         <div className="flex items-center gap-2">
           <h2 className="font-bold">{THAI_WEEKDAYS[sd.getDay()]} {sd.getDate()} {THAI_MONTHS[sd.getMonth()]}</h2>
           {selected === tk && <Pill className="py-0.5 text-xs">วันนี้</Pill>}
