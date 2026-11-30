@@ -24,8 +24,8 @@ import { usRepo } from '../us/usRepo';
 function Row({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 border-b border-line py-3 last:border-0">
-      <div><p className="font-semibold">{title}</p>{sub && <p className="text-xs text-muted">{sub}</p>}</div>
-      {children}
+      <div className="min-w-0 flex-1"><p className="font-semibold">{title}</p>{sub && <p className="text-xs text-muted">{sub}</p>}</div>
+      <div className="shrink-0">{children}</div>
     </div>
   );
 }
@@ -140,9 +140,11 @@ export function MePage() {
         {couple ? (
           <>
             <Row title={`จับคู่กับ ${partnerName}`} sub="ข้อมูลร่วมกันแบบเรียลไทม์"><span>💞</span></Row>
-            <Row title="วันเริ่มคบ" sub="ใช้นับวันครบรอบ">
-              <input type="date" className={`${inputCls} w-40`} value={couple.since ?? ''} max={keyOf(today())} onChange={(e) => coupleRepo.setSince(couple.id, e.target.value || null)} />
-            </Row>
+            <div className="border-b border-line py-3">
+              <Field label="วันเริ่มคบ" hint="ใช้นับวันที่คบกันและเตือนวันครบรอบ">
+                <input type="date" className={inputCls} value={couple.since ?? ''} max={keyOf(today())} onChange={(e) => coupleRepo.setSince(couple.id, e.target.value || null)} />
+              </Field>
+            </div>
             <Button variant="danger" className="mt-2 w-full" onClick={async () => { if (confirm(`ยกเลิกการจับคู่กับ ${partnerName}? ข้อมูลร่วมเดิมจะอ่านได้อย่างเดียว`)) { await coupleRepo.leave(couple.id, user.uid); toast('ยกเลิกการจับคู่แล้ว'); } }}>ยกเลิกการจับคู่</Button>
           </>
         ) : <Link to="/pair"><Button className="w-full">จับคู่กับแฟน</Button></Link>}
@@ -184,7 +186,7 @@ export function MePage() {
         {lock && bio && <Row title="Face ID / ลายนิ้วมือ"><Switch on={!!lock.bioId} onToggle={toggleBio} label="Face ID" /></Row>}
         {lock && (
           <Row title="ล็อกอัตโนมัติ">
-            <select className={`${inputCls} w-40`} value={lock.after} onChange={(e) => { writeLock({ ...lock, after: Number(e.target.value) as LockConfig['after'] }); setLock(readLock()); }}>
+            <select className={`${inputCls} w-32`} value={lock.after} onChange={(e) => { writeLock({ ...lock, after: Number(e.target.value) as LockConfig['after'] }); setLock(readLock()); }}>
               <option value={0}>ทันที</option><option value={60}>หลัง 1 นาที</option><option value={300}>หลัง 5 นาที</option>
             </select>
           </Row>
