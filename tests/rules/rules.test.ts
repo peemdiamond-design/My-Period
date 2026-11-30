@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, Timestamp, updateDoc, where, type Firestore } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, Timestamp, updateDoc, where, writeBatch, type Firestore } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, test } from 'vitest';
 
 let env: RulesTestEnvironment;
@@ -97,4 +97,58 @@ test('agreement: partner may only add themself to acceptedBy', async () => {
 test('couple members cannot be swapped', async () => {
   await assertFails(updateDoc(doc(as('A'), 'couples/c1'), { members: ['A', 'C'] }));
   await assertSucceeds(updateDoc(doc(as('A'), 'couples/c1'), { since: '2025-10-12' }));
+});
+
+// ---- Added in the final-review fix pass ----
+
+test('agreement: proposer cannot activate alone; cancel needs the other member', async () => {
+  await assertFails(updateDoc(doc(as('A'), 'couples/c1/agreements/g1'), { status: 'active' }));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore() as unknown as Firestore, 'couples/c1/agreements/g2'), { text: 'x', proposedBy: 'A', acceptedBy: ['A', 'B'], version: 1, status: 'active' });
+  });
+  await assertFails(updateDoc(doc(as('A'), 'couples/c1/agreements/g2'), { status: 'cancel_requested', cancelRequestedBy: 'B' }));
+  await assertSucceeds(updateDoc(doc(as('A'), 'couples/c1/agreements/g2'), { status: 'cancel_requested', cancelRequestedBy: 'A' }));
+  await assertFails(updateDoc(doc(as('A'), 'couples/c1/agreements/g2'), { status: 'cancelled' }));
+  await assertSucceeds(updateDoc(doc(as('B'), 'couples/c1/agreements/g2'), { status: 'cancelled' }));
+});
+
+test('complaint: author cannot ack own complaint; resolvedBy grows only by yourself', async () => {
+  await assertFails(updateDoc(doc(as('A'), 'couples/c1/complaints/past'), { ackAt: Date.now() }));
+  await assertFails(updateDoc(doc(as('B'), 'couples/c1/complaints/past'), { resolvedBy: ['A', 'B'] }));
+  await assertSucceeds(updateDoc(doc(as('B'), 'couples/c1/complaints/past'), { ackAt: Date.now() }));
+  await assertSucceeds(updateDoc(doc(as('B'), 'couples/c1/complaints/past'), { resolvedBy: ['B'] }));
+  await assertSucceeds(updateDoc(doc(as('A'), 'couples/c1/complaints/past'), { resolvedBy: ['B', 'A'] }));
+});
+
+test('cycleShare: readable by members while active, not after the couple ends', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore() as unknown as Firestore;
+    await setDoc(doc(db, 'couples/c1/cycleShare/A'), { name: 'A' });
+    await setDoc(doc(db, 'couples/ended/cycleShare/A'), { name: 'A' });
+  });
+  await assertSucceeds(getDoc(doc(as('B'), 'couples/c1/cycleShare/A')));
+  await assertFails(getDoc(doc(as('B'), 'couples/ended/cycleShare/A')));
+  await assertFails(setDoc(doc(as('B'), 'couples/c1/cycleShare/A'), { name: 'fake' }));
+});
+
+test('private busy items must not carry a title on the couple doc', async () => {
+  await assertFails(setDoc(doc(as('A'), 'couples/c1/busy/p1'), { owner: 'A', title: 'หมอฟัน', private: true }));
+  await assertSucceeds(setDoc(doc(as('A'), 'couples/c1/busy/p2'), { owner: 'A', title: '', private: true }));
+});
+
+test('appointment links must be https', async () => {
+  const base = { createdBy: 'A', title: 't', date: '2026-12-05', start: '19:00', end: '21:00', status: 'pending', updatedAt: 0 };
+  await assertFails(setDoc(doc(as('A'), 'couples/c1/appointments/x1'), { ...base, mapsUrl: 'javascript:alert(1)' }));
+  await assertSucceeds(setDoc(doc(as('A'), 'couples/c1/appointments/x2'), { ...base, mapsUrl: 'https://maps.app.goo.gl/a' }));
+  await assertSucceeds(setDoc(doc(as('A'), 'couples/c1/appointments/x3'), base));
+});
+
+test('the real redeem batch and the active-couple query are allowed', async () => {
+  const db = as('C');
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'couples/new1'), coupleOf('Z', 'C', 'GOOD22'));
+  batch.set(doc(db, 'users/C'), { coupleId: 'new1' }, { merge: true });
+  batch.delete(doc(db, 'invites/GOOD22'));
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(getDocs(query(collection(as('A'), 'couples'), where('members', 'array-contains', 'A'), where('status', '==', 'active'))));
 });

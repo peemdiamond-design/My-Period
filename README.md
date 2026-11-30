@@ -25,7 +25,9 @@ npm run test:rules
 firebase deploy --only firestore:rules --project my-period-d2e81
 ```
 
-CI (`.github/workflows/ci.yml`) runs unit tests, build and rules tests on every push.
+CI (`.github/workflows/ci.yml`) runs unit tests, build and rules tests on every push; the deploy workflow refuses to publish unless the rules suite passes.
+
+**Deploy order:** run `npm run test:rules`, deploy the rules, then merge to `main` (the new client needs the new rules).
 
 ## Deploy
 

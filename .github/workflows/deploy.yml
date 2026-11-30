@@ -19,6 +19,11 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx vitest run
+      # Production must never ship without the rules suite passing.
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm i -g firebase-tools
+      - run: npm run test:rules
       - run: npm run build
       # SPA deep links (/calendar, /join/CODE) on GitHub Pages
       - run: cp dist/index.html dist/404.html
