@@ -24,6 +24,9 @@
   --warn-bg: #FFF1D6;
   --me: #FFD3BA;
   --her: #D9D2FF;
+  /* Solid marker colours (bars, legends) — the tints above are for fills. */
+  --me-mark: #E8743F;
+  --her-mark: #7A63E8;
   --both: #E5536B;
 }
 
@@ -49,6 +52,8 @@
   --warn-bg: rgba(255, 209, 122, .14);
   --me: rgba(255, 177, 153, .35);
   --her: rgba(155, 140, 255, .35);
+  --me-mark: #FFA47E;
+  --her-mark: #A898FF;
   --both: #FF7EB3;
 }
 

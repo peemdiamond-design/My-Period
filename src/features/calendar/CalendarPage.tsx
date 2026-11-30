@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, GraduationCap, Lock, Plus, Repeat as RepeatIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, GraduationCap, Heart, Lock, Plus, Repeat as RepeatIcon } from 'lucide-react';
 import { addDaysKey, fromMinutes, keyOf, parseKey, shortThai, THAI_MONTHS, THAI_WEEKDAYS, THAI_WEEKDAYS_SHORT, today } from '../../lib/dates';
 import { useAuth } from '../auth/AuthProvider';
 import { DEFAULT_WAKE } from '../auth/profile';
@@ -80,13 +80,14 @@ export function CalendarPage() {
             const label = [key, isToday && 'วันนี้', mk.me && `${myName}มีตาราง`, mk.partner && `${partnerName}มีตาราง`, mk.both && 'มีนัด'].filter(Boolean).join(', ');
             return (
               <button key={key} onClick={() => pick(key)} aria-label={label} aria-pressed={isSel} aria-current={isToday ? 'date' : undefined}
-                className={cx('flex aspect-square flex-col items-center justify-center gap-1 rounded-xl text-sm transition',
+                className={cx('relative flex aspect-square flex-col items-center gap-1 rounded-xl pt-1 text-sm transition',
                   'bg-card', isSel && 'ring-2 ring-accent', !inMonth && 'opacity-40')}>
                 <span className={cx('grid h-7 w-7 place-items-center rounded-full leading-none', isToday ? 'bg-accent font-bold text-on-accent' : isSel && 'font-bold')}>{d.getDate()}</span>
-                <span className="flex h-1.5 gap-0.5" aria-hidden>
-                  {mk.me && <i className="h-1.5 w-1.5 rounded-full bg-me" />}
-                  {mk.partner && <i className="h-1.5 w-1.5 rounded-full bg-her" />}
-                  {mk.both && <i className="h-1.5 w-1.5 rounded-full bg-accent" />}
+                {mk.both && <Heart data-heart size={13} strokeWidth={2.5} className="absolute right-1 top-1 fill-accent text-accent" aria-hidden />}
+                {/* Fixed-height bar area so cells never shift: top bar = me, bottom bar = partner. */}
+                <span className="mt-auto mb-1.5 grid w-4/5 gap-[3px]" aria-hidden>
+                  <i data-bar={mk.me ? 'me' : undefined} className={cx('h-[5px] rounded-full', mk.me ? !mk.meColor && 'bg-me-mark' : 'bg-transparent')} style={mk.meColor ? { background: mk.meColor } : undefined} />
+                  <i data-bar={mk.partner ? 'partner' : undefined} className={cx('h-[5px] rounded-full', mk.partner ? !mk.partnerColor && 'bg-her-mark' : 'bg-transparent')} style={mk.partnerColor ? { background: mk.partnerColor } : undefined} />
                 </span>
               </button>
             );
@@ -94,9 +95,9 @@ export function CalendarPage() {
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
           <span className="flex items-center gap-1"><i className="grid h-4 w-4 place-items-center rounded-full bg-accent text-[9px] font-bold text-on-accent">{today().getDate()}</i>วันนี้</span>
-          <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-me" />{myName}</span>
-          <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-her" />{partnerName}</span>
-          <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-accent" />นัดของเรา</span>
+          <span className="flex items-center gap-1"><i className="h-1 w-3 rounded-full bg-me-mark" />{myName}</span>
+          <span className="flex items-center gap-1"><i className="h-1 w-3 rounded-full bg-her-mark" />{partnerName}</span>
+          <span className="flex items-center gap-1"><Heart size={11} strokeWidth={2.5} className="fill-accent text-accent" aria-hidden />นัดของเรา</span>
         </div>
       </Card>
 
@@ -111,7 +112,7 @@ export function CalendarPage() {
           .map((row, i) => 'o' in row ? (() => { const o = row.o; return (
           <button key={`${o.itemId}${i}`} onClick={() => setDetail(o)}
             className="flex items-center gap-3 rounded-card border border-line bg-card p-3 text-left">
-            <i className={cx('h-10 w-1.5 shrink-0 rounded-full', !o.color && (o.owner === '*' ? 'bg-accent' : o.owner === me ? 'bg-me' : 'bg-her'))} style={o.color ? { background: o.color } : undefined} aria-hidden />
+            <i className={cx('h-10 w-1.5 shrink-0 rounded-full', !o.color && (o.owner === '*' ? 'bg-accent' : o.owner === me ? 'bg-me-mark' : 'bg-her-mark'))} style={o.color ? { background: o.color } : undefined} aria-hidden />
             <span className="w-24 shrink-0 text-sm font-semibold tabular-nums">{timeText(o.startMin, o.endMin)}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{displayTitle(o, me)}</span>

@@ -55,3 +55,12 @@ test('there is exactly one way to add a plan', () => {
   renderPage();
   expect(screen.getAllByRole('button', { name: /เพิ่มตาราง/ })).toHaveLength(1);
 });
+
+test('busy days show a bar per person and dates together show a heart', () => {
+  renderPage();
+  const cell = screen.getByRole('button', { name: new RegExp(`^${tk}.*วันนี้`) });
+  expect(cell.querySelectorAll('[data-bar="me"]').length).toBe(1);
+  expect(cell.querySelector('[data-heart]')).toBeNull();
+  const other_ = screen.getByRole('button', { name: new RegExp(`^${other}`) });
+  expect(other_.querySelectorAll('[data-bar="partner"]').length).toBe(1);
+});

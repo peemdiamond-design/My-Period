@@ -10,14 +10,16 @@ export function monthGridKeys(year: number, month: number): string[] {
   return Array.from({ length: total }, (_, i) => addDaysKey(start, i));
 }
 
-export type DayMarks = { me: boolean; partner: boolean; both: boolean };
+/** me/partner colours come from the first coloured item (a timetable class) of that person on that day. */
+export type DayMarks = { me: boolean; partner: boolean; both: boolean; meColor?: string; partnerColor?: string };
 
 export function dayMarks(occ: Occurrence[], key: string, me: string): DayMarks {
-  const day = occ.filter((o) => o.date === key);
+  const day = occ.filter((o) => o.date === key).sort((a, b) => a.startMin - b.startMin);
+  const mine = day.filter((o) => o.owner === me), theirs = day.filter((o) => o.owner !== me && o.owner !== '*');
+  const meColor = mine.find((o) => o.color)?.color, partnerColor = theirs.find((o) => o.color)?.color;
   return {
-    me: day.some((o) => o.owner === me),
-    partner: day.some((o) => o.owner !== me && o.owner !== '*'),
-    both: day.some((o) => o.owner === '*'),
+    me: mine.length > 0, partner: theirs.length > 0, both: day.some((o) => o.owner === '*'),
+    ...(meColor ? { meColor } : {}), ...(partnerColor ? { partnerColor } : {}),
   };
 }
 
