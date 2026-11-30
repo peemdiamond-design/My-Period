@@ -50,3 +50,8 @@ test('tapping another day shows that day; tapping an item shows its details', ()
   expect(within(detail).getByText('ดาร์ท')).toBeTruthy();
   expect(within(detail).getByText('ไม่ซ้ำ')).toBeTruthy();
 });
+
+test('there is exactly one way to add a plan', () => {
+  renderPage();
+  expect(screen.getAllByRole('button', { name: /เพิ่มตาราง/ })).toHaveLength(1);
+});

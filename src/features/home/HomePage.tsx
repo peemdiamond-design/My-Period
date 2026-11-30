@@ -1,20 +1,25 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Moon, Sun } from 'lucide-react';
-import { addDaysKey, diffDays, fromMinutes, keyOf, parseKey, shortThai, startOfWeekKey, THAI_WEEKDAYS_SHORT, today } from '../../lib/dates';
+import { Moon, Sun } from 'lucide-react';
+import { addDaysKey, diffDays, fromMinutes, keyOf, parseKey, shortThai, startOfWeekKey, THAI_WEEKDAYS, today } from '../../lib/dates';
 import { useAuth } from '../auth/AuthProvider';
 import { DEFAULT_WAKE } from '../auth/profile';
 import { useCouple } from '../couple/CoupleProvider';
 import { useTheme } from '../theme/ThemeProvider';
+import { CycleCalendar } from '../cycle/CycleCalendar';
 import { CycleStatusCard } from '../cycle/CycleStatusCard';
+import { LogSheet } from '../cycle/LogSheet';
 import { PartnerCycleCard } from '../cycle/PartnerCycleCard';
 import { usePartnerCycle } from '../cycle/CycleShareSync';
-import { bestSlot, freeMinutesByDay } from '../calendar/freeTime';
+import { useCycle } from '../cycle/CycleProvider';
+import { bestSlot } from '../calendar/freeTime';
 import { useOccurrences } from '../calendar/useOccurrences';
 import { useAppointments } from '../appointments/apptRepo';
-import { STATUS_TH } from '../appointments/status';
+import { pendingForMe, STATUS_TH } from '../appointments/status';
+import { needsMyAccept } from '../us/agreements';
 import { needsMyAction } from '../us/complaints';
-import { useComplaints, useThanks } from '../us/usRepo';
-import { Button, Card, cx, Pill } from '../../ui/primitives';
+import { useAgreements, useComplaints, useThanks } from '../us/usRepo';
+import { Button, Card, cx, Pill, RowLink, Section } from '../../ui/primitives';
 
 function Avatar({ name, photo, tone }: { name: string; photo?: string | null; tone: 'me' | 'her' }) {
   return photo
@@ -28,78 +33,102 @@ export function HomePage() {
   const { user, profile } = useAuth();
   const { couple, partnerId, partnerName } = useCouple();
   const { resolved, setMode } = useTheme();
+  const { migrationBlocked } = useCycle();
   const partnerShare = usePartnerCycle();
-  const tk = keyOf(today());
-  const weekStart = startOfWeekKey(tk);
-  const occ = useOccurrences(weekStart, addDaysKey(weekStart, 6));
+  const [logDay, setLogDay] = useState<string | null>(null);
+  const t = today(), tk = keyOf(t);
+  const weekEnd = addDaysKey(startOfWeekKey(tk), 6);
+  const occ = useOccurrences(tk, weekEnd);
   const appts = useAppointments();
   const complaints = useComplaints();
+  const agreements = useAgreements();
   const thanks = useThanks();
   if (!user || !profile) return null;
+
   const wake = profile.wakeWindow ?? DEFAULT_WAKE;
   const members: [string, string] | null = partnerId ? [user.uid, partnerId] : null;
-  const bars = members ? freeMinutesByDay(occ, members, weekStart, 7, wake) : [];
-  const best = members ? bestSlot(occ, members, tk, addDaysKey(weekStart, 6), wake) : null;
-  const maxBar = Math.max(60, ...bars.map((b) => b.minutes));
+  const best = members ? bestSlot(occ, members, tk, weekEnd, wake) : null;
   const next = appts.filter((a) => a.date >= tk && ['pending', 'accepted', 'countered'].includes(a.status)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0];
-  const waiting = couple ? complaints.filter((c) => needsMyAction(c, user.uid, Date.now(), couple.members)).length : 0;
-  const lastThanks = thanks.find((t) => t.author !== user.uid);
-  const days = couple?.since ? diffDays(parseKey(couple.since), today()) + 1 : null;
+  const needs = couple ? {
+    appts: pendingForMe(appts, user.uid),
+    complaints: complaints.filter((c) => needsMyAction(c, user.uid, Date.now(), couple.members)).length,
+    agreements: agreements.filter((a) => needsMyAccept(a, user.uid)).length,
+  } : { appts: 0, complaints: 0, agreements: 0 };
+  const anyNeeds = needs.appts + needs.complaints + needs.agreements > 0;
+  const lastThanks = thanks.find((x) => x.author !== user.uid);
+  const days = couple?.since ? diffDays(parseKey(couple.since), t) + 1 : null;
 
   return (
     <>
-      <div className="flex items-center justify-between">
-        <div><p className="text-xs text-muted">{greeting()}</p><h1 className="text-xl font-bold">{profile.nickname}</h1></div>
+      <header className="flex items-center justify-between">
+        <div>
+          <p className="text-xs text-muted">{greeting()} · {THAI_WEEKDAYS[t.getDay()]} {shortThai(tk)}</p>
+          <h1 className="text-2xl font-bold">{profile.nickname}</h1>
+        </div>
         <div className="flex items-center gap-2">
           <div className="flex -space-x-2"><Avatar name={profile.nickname} photo={profile.photoURL} tone="me" />{couple && partnerId && <Avatar name={partnerName} photo={couple.photos[partnerId]} tone="her" />}</div>
-          <button aria-label="สลับโหมด" onClick={() => setMode(resolved === 'dark' ? 'light' : 'dark')} className="grid h-9 w-9 place-items-center rounded-full border border-line bg-card">{resolved === 'dark' ? <Sun size={17} /> : <Moon size={17} />}</button>
+          <button aria-label="สลับโหมดมืด/สว่าง" onClick={() => setMode(resolved === 'dark' ? 'light' : 'dark')} className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-pill-bg">{resolved === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
         </div>
-      </div>
+      </header>
 
       {!couple && (
-        <Card className="grid gap-2">
-          <p className="font-bold">จับคู่กับแฟน</p>
-          <p className="text-sm text-muted">แล้วจะเห็นเวลาว่างตรงกัน ชวนกันไปเดต และใช้กล่องบ่นด้วยกันได้</p>
+        <Card className="grid gap-3">
+          <div><p className="font-bold">จับคู่กับแฟน</p><p className="text-sm text-muted">แล้วจะเห็นเวลาว่างตรงกัน ชวนกันไปเดต และใช้กล่องบ่นด้วยกันได้</p></div>
           <Link to="/pair"><Button className="w-full">เริ่มจับคู่</Button></Link>
         </Card>
       )}
 
-      {partnerShare ? <PartnerCycleCard /> : profile.cycleEnabled ? <Link to="/cycle"><CycleStatusCard /></Link> : null}
-      {partnerShare && profile.cycleEnabled && <Link to="/cycle" className="flex items-center justify-between rounded-card border border-line bg-card px-4 py-3 text-sm font-semibold">รอบเดือนของฉัน <ChevronRight size={18} /></Link>}
-
-      {members && (
-        <Link to="/calendar">
-          <Card>
-            <div className="flex items-center justify-between"><b className="text-sm">ว่างตรงกันสัปดาห์นี้</b>{best && <Pill>{bars.filter((b) => b.minutes > 0).length} วัน</Pill>}</div>
-            <div className="mt-2 grid h-14 grid-cols-7 items-end gap-1.5">
-              {bars.map((b) => <span key={b.date} className={cx('rounded-md', best?.date === b.date ? 'bg-accent' : 'bg-pill-bg')} style={{ height: `${Math.max(8, (b.minutes / maxBar) * 100)}%` }} />)}
-            </div>
-            <div className="mt-1 grid grid-cols-7 gap-1.5 text-center text-[10px] text-muted">{bars.map((b) => <span key={b.date} className={b.date === tk ? 'font-bold text-accent' : ''}>{THAI_WEEKDAYS_SHORT[parseKey(b.date).getDay()]}</span>)}</div>
-            <p className="mt-2 text-sm font-semibold text-accent">{best ? `${shortThai(best.date)} ${fromMinutes(best.startMin)}–${fromMinutes(best.endMin)} · ว่างทั้งคู่` : 'ยังไม่เจอช่วงว่างตรงกันสัปดาห์นี้'}</p>
+      {anyNeeds && (
+        <Section title="รอคุณอยู่">
+          <Card className="divide-y divide-line !p-0 overflow-hidden">
+            {needs.appts > 0 && <Link to="/appointments" className="block"><RowLink tone="accent">นัดรอคุณตอบ {needs.appts} นัด</RowLink></Link>}
+            {needs.complaints > 0 && <Link to="/us" className="block"><RowLink tone="accent">กล่องบ่น {needs.complaints} เรื่อง</RowLink></Link>}
+            {needs.agreements > 0 && <Link to="/us" className="block"><RowLink tone="accent">ข้อตกลงรอคุณยอมรับ {needs.agreements} ข้อ</RowLink></Link>}
           </Card>
-        </Link>
+        </Section>
       )}
 
-      {next && (
-        <Link to="/appointments">
-          <Card className="flex items-center justify-between gap-3">
-            <div><b className="text-sm">{next.title}</b><p className="text-xs text-muted">{shortThai(next.date)} · {next.start}</p></div>
-            <Pill tone={STATUS_TH[next.status].tone}>{STATUS_TH[next.status].label}</Pill>
-          </Card>
-        </Link>
+      {profile.cycleEnabled && (
+        <Section title="รอบเดือนของฉัน" action={<Link to="/cycle/stats" className="text-sm font-semibold text-accent">สถิติ</Link>}>
+          <CycleStatusCard onLog={migrationBlocked ? undefined : () => setLogDay(tk)} />
+          <CycleCalendar onPick={setLogDay} tools={false} />
+        </Section>
+      )}
+
+      {partnerShare && (
+        <Section title={`รอบเดือนของ${partnerName}`}>
+          <PartnerCycleCard />
+        </Section>
       )}
 
       {couple && (
-        <Link to="/us">
-          <Card className="flex items-center justify-between gap-3">
-            <div><b className="text-sm">กล่องบ่น</b><p className="text-xs text-muted">{waiting ? `${waiting} เรื่องรอคุณ` : 'ไม่มีเรื่องค้าง'}</p></div>
-            <ChevronRight size={18} className="text-accent" />
-          </Card>
-        </Link>
+        <Section title="ครั้งถัดไปของเรา" action={<Link to="/calendar" className="text-sm font-semibold text-accent">ปฏิทิน</Link>}>
+          {next ? (
+            <Link to="/appointments">
+              <Card className="flex items-center justify-between gap-3">
+                <div className="min-w-0"><p className="truncate font-bold">{next.title}</p><p className="text-sm text-muted">{THAI_WEEKDAYS[parseKey(next.date).getDay()]} {shortThai(next.date)} · {next.start}–{next.end}</p></div>
+                <Pill tone={STATUS_TH[next.status].tone}>{STATUS_TH[next.status].label}</Pill>
+              </Card>
+            </Link>
+          ) : best ? (
+            <Card className="flex items-center justify-between gap-3">
+              <div><p className="font-bold">ว่างตรงกัน</p><p className="text-sm text-muted">{THAI_WEEKDAYS[parseKey(best.date).getDay()]} {shortThai(best.date)} · {fromMinutes(best.startMin)}–{fromMinutes(Math.min(best.endMin, 1439))}</p></div>
+              <Link to={`/appointments/new?date=${best.date}&start=${fromMinutes(best.startMin)}&end=${fromMinutes(Math.min(best.startMin + 180, best.endMin, 1439))}`}><Button className="min-h-[40px] px-4">ชวนนัด</Button></Link>
+            </Card>
+          ) : (
+            <Card><p className="text-sm text-muted">สัปดาห์นี้ยังไม่มีนัด และยังไม่เจอเวลาว่างตรงกัน</p></Card>
+          )}
+        </Section>
       )}
 
-      {lastThanks && <Card><p className="text-xs text-muted">{partnerName} ขอบคุณคุณ</p><p className="mt-1">{lastThanks.text}</p></Card>}
-      {days && <p className="text-center text-sm text-muted">คบกันมา <b className="text-accent">{days.toLocaleString('th-TH')}</b> วัน</p>}
+      {(lastThanks || days) && (
+        <footer className="grid gap-1 px-1 text-center text-sm text-muted">
+          {lastThanks && <p>“{lastThanks.text}” — {partnerName}</p>}
+          {days && <p>คบกันมา <b className="text-accent">{days.toLocaleString('th-TH')}</b> วัน</p>}
+        </footer>
+      )}
+
+      <LogSheet dayKey={logDay} onClose={() => setLogDay(null)} />
     </>
   );
 }
