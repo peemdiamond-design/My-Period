@@ -15,12 +15,17 @@ const o = (owner: string, date = '2026-11-30'): Occurrence => ({ itemId: owner, 
 
 test('day marks say whose plans fall on a day', () => {
   const occ = [o('A'), o('*'), o('B', '2026-12-01')];
-  expect(dayMarks(occ, '2026-11-30', 'A')).toEqual({ me: true, partner: false, both: true });
-  expect(dayMarks(occ, '2026-12-01', 'A')).toEqual({ me: false, partner: true, both: false });
-  expect(dayMarks(occ, '2026-12-02', 'A')).toEqual({ me: false, partner: false, both: false });
+  expect(dayMarks(occ, '2026-11-30', 'A')).toMatchObject({ me: true, partner: false, both: true });
+  expect(dayMarks(occ, '2026-12-01', 'A')).toMatchObject({ me: false, partner: true, both: false });
+  expect(dayMarks(occ, '2026-12-02', 'A')).toMatchObject({ me: false, partner: false, both: false });
 });
 
 test('time text shows all-day items plainly', () => {
   expect(timeText(540, 720)).toBe('09:00–12:00');
   expect(timeText(0, 1440)).toBe('ทั้งวัน');
+});
+
+test('a person\'s bar takes the colour of their first class that day', () => {
+  const occ = [{ ...o('A'), startMin: 600, color: '#0090FF' }, { ...o('A'), startMin: 540, color: '#E5484D' }, o('B')];
+  expect(dayMarks(occ, '2026-11-30', 'A')).toEqual({ me: true, partner: true, both: false, meColor: '#E5484D' });
 });
