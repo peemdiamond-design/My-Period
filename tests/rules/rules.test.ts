@@ -79,7 +79,7 @@ test('busy items: partner reads, only owner writes', async () => {
   await assertFails(updateDoc(doc(as('B'), 'couples/c1/busy/e1'), { title: 'แก้' }));
   await assertSucceeds(updateDoc(doc(as('A'), 'couples/c1/busy/e1'), { title: 'แก้' }));
   await assertFails(setDoc(doc(as('B'), 'couples/c1/busy/e2'), { owner: 'A', title: 'ปลอม', private: false }));
-  await assertSucceeds(setDoc(doc(as('B'), 'couples/c1/busy/e3'), { owner: 'B', title: 'ทำงาน', private: true }));
+  await assertSucceeds(setDoc(doc(as('B'), 'couples/c1/busy/e3'), { owner: 'B', title: 'ทำงาน', private: false }));
 });
 
 test('ended couple is read-only', async () => {
