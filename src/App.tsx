@@ -4,6 +4,10 @@ import { PageHeader } from './ui/primitives';
 import { AuthProvider, useAuth } from './features/auth/AuthProvider';
 import { SignInPage } from './features/auth/SignInPage';
 import { Logo } from './ui/Logo';
+import { ToastProvider } from './ui/Toast';
+import { CycleProvider } from './features/cycle/CycleProvider';
+import { CyclePage } from './features/cycle/CyclePage';
+import { StatsPage } from './features/cycle/StatsPage';
 
 const Placeholder = ({ title }: { title: string }) => <PageHeader title={title} sub="กำลังสร้าง" />;
 
@@ -16,6 +20,8 @@ function Gate() {
   if (loading) return <Splash />;
   if (!user) return <SignInPage />;
   return (
+    <ToastProvider>
+    <CycleProvider>
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<Placeholder title="หน้าหลัก" />} />
@@ -23,8 +29,12 @@ function Gate() {
         <Route path="appointments" element={<Placeholder title="นัด" />} />
         <Route path="us" element={<Placeholder title="เรา" />} />
         <Route path="me" element={<Placeholder title="ฉัน" />} />
+        <Route path="cycle" element={<CyclePage />} />
+        <Route path="cycle/stats" element={<StatsPage />} />
       </Route>
     </Routes>
+    </CycleProvider>
+    </ToastProvider>
   );
 }
 
