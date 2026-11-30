@@ -12,7 +12,7 @@ import { LogSheet } from './LogSheet';
 
 export function CyclePage() {
   const { user } = useAuth();
-  const { entries, model } = useCycle();
+  const { entries, model, migrationBlocked, retryMigration } = useCycle();
   const toast = useToast();
   const [view, setView] = useState(() => { const t = today(); return new Date(t.getFullYear(), t.getMonth(), 1); });
   const [open, setOpen] = useState<string | null>(null);
@@ -24,6 +24,7 @@ export function CyclePage() {
   const tk = keyOf(today());
 
   async function tapDay(key: string) {
+    if (migrationBlocked) return;
     if (!range.on) return setOpen(key);
     if (!range.start) return setRange({ on: true, start: key });
     const snapshot = { ...entries };
@@ -35,7 +36,13 @@ export function CyclePage() {
   return (
     <>
       <PageHeader title="รอบเดือน" right={<Link to="/cycle/stats" className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card" aria-label="สถิติ"><BarChart3 size={20} /></Link>} />
-      <CycleStatusCard onLog={() => setOpen(tk)} />
+      {migrationBlocked && (
+        <Card className="grid gap-2">
+          <p className="text-sm">กำลังตรวจข้อมูลรอบเดือนเดิมของคุณ ต้องออนไลน์ก่อนถึงจะบันทึกได้</p>
+          <Button variant="ghost" onClick={retryMigration}>ลองอีกครั้ง</Button>
+        </Card>
+      )}
+      <CycleStatusCard onLog={migrationBlocked ? undefined : () => setOpen(tk)} />
       <Card className="grid gap-3">
         <div className="flex items-center justify-between">
           <button aria-label="เดือนก่อน" className="grid h-11 w-11 place-items-center rounded-full border border-line" onClick={() => setView(new Date(y, m - 1, 1))}><ChevronLeft size={20} /></button>
@@ -76,7 +83,7 @@ export function CyclePage() {
       </Card>
       <p className="text-center text-xs text-muted">การคาดการณ์เป็นค่าประมาณ ไม่ใช่วิธีคุมกำเนิด</p>
       <LogSheet dayKey={open} onClose={() => setOpen(null)} />
-      {!model.lastPeriod && <Button onClick={() => setOpen(tk)}>บันทึกวันนี้</Button>}
+      {!model.lastPeriod && !migrationBlocked && <Button onClick={() => setOpen(tk)}>บันทึกวันนี้</Button>}
     </>
   );
 }

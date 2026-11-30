@@ -1,10 +1,19 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { today } from '../../lib/dates';
 import { useAuth } from '../auth/AuthProvider';
 import { computeModel, type CycleModel, type Entries } from './model';
 import { cycleRepo, DEFAULT_CYCLE_SETTINGS, type CycleSettings } from './cycleRepo';
 
-type CycleCtx = { entries: Entries; settings: CycleSettings; model: CycleModel; ready: boolean; migrated: number };
+type CycleCtx = {
+  entries: Entries;
+  settings: CycleSettings;
+  model: CycleModel;
+  ready: boolean;
+  migrated: number;
+  /** True while legacy data could not be checked yet; editing is blocked so nothing new is written on top. */
+  migrationBlocked: boolean;
+  retryMigration: () => void;
+};
 const Ctx = createContext<CycleCtx | null>(null);
 
 export function CycleProvider({ children }: { children: ReactNode }) {
@@ -13,23 +22,35 @@ export function CycleProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<CycleSettings>(DEFAULT_CYCLE_SETTINGS);
   const [ready, setReady] = useState(false);
   const [migrated, setMigrated] = useState(0);
+  const [migrationBlocked, setBlocked] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!user) return;
-    let unsub: (() => void) | undefined;
-    let cancelled = false;
-    cycleRepo.migrateIfNeeded(user.uid)
-      .then((n) => { if (!cancelled) setMigrated(n); })
-      .catch((e) => console.warn('cycle migration failed', e))
-      .finally(() => {
-        if (cancelled) return;
-        unsub = cycleRepo.watch(user.uid, (c) => { setEntries(c.entries); setSettings(c.settings); setReady(true); });
-      });
-    return () => { cancelled = true; unsub?.(); };
+    return cycleRepo.watch(user.uid, (c) => { setEntries(c.entries); setSettings(c.settings); setReady(true); });
   }, [user]);
 
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    setBlocked(true);
+    cycleRepo.migrateIfNeeded(user.uid)
+      .then((n) => { if (!cancelled) { setMigrated(n); setBlocked(false); } })
+      .catch((e) => console.warn('cycle migration failed', e));
+    return () => { cancelled = true; };
+  }, [user, attempt]);
+
+  useEffect(() => {
+    if (!migrationBlocked) return;
+    const on = () => setAttempt((n) => n + 1);
+    window.addEventListener('online', on);
+    return () => window.removeEventListener('online', on);
+  }, [migrationBlocked]);
+
+  const retryMigration = useCallback(() => setAttempt((n) => n + 1), []);
   const model = useMemo(() => computeModel(entries, today(), settings), [entries, settings]);
-  const value = useMemo(() => ({ entries, settings, model, ready, migrated }), [entries, settings, model, ready, migrated]);
+  const value = useMemo(() => ({ entries, settings, model, ready, migrated, migrationBlocked, retryMigration }),
+    [entries, settings, model, ready, migrated, migrationBlocked, retryMigration]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

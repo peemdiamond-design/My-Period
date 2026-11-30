@@ -1,19 +1,18 @@
 import { isDateKey } from '../../lib/dates';
 import type { DayEntry, Entries } from './model';
 
-export type MigrationPlan = { entries: Entries; legacyKeys: string[] };
+export type MigrationPlan = { toCopy: Entries; legacyKeys: string[] };
 
 /**
  * Legacy Dart's Period stored day entries as date keys on the root of users/{uid}.
- * Returns what to copy into users/{uid}/private/cycle, or null when there is nothing to do.
+ * `existing` is private/cycle.entries (null if that doc does not exist yet).
+ * Every legacy key missing from `existing` is copied; entries already there win.
+ * All legacy keys may be deleted from the root only after `toCopy` has been written.
  */
-export function planMigration(rootDoc: Record<string, unknown>, hasCycleDoc: boolean): MigrationPlan | null {
-  if (hasCycleDoc) return null;
+export function planMigration(rootDoc: Record<string, unknown>, existing: Entries | null): MigrationPlan | null {
   const legacyKeys = Object.keys(rootDoc).filter(isDateKey);
   if (!legacyKeys.length) return null;
-  const entries: Entries = {};
-  for (const k of legacyKeys) entries[k] = rootDoc[k] as DayEntry;
-  return { entries, legacyKeys };
+  const toCopy: Entries = {};
+  for (const k of legacyKeys) if (!existing || !(k in existing)) toCopy[k] = rootDoc[k] as DayEntry;
+  return { toCopy, legacyKeys };
 }
-
-export const legacyKeysOf = (rootDoc: Record<string, unknown>): string[] => Object.keys(rootDoc).filter(isDateKey);

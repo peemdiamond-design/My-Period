@@ -1,7 +1,8 @@
-import { deleteField, doc, getDoc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteField, doc, getDocFromServer, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { addDays, keyOf, parseKey } from '../../lib/dates';
-import { legacyKeysOf, planMigration } from './migrate';
+import { planMigration } from './migrate';
+import { dayWrite } from './cycleWrites';
 import type { DayEntry, Entries } from './model';
 
 export type ShareLevel = 'none' | 'phase' | 'phase_fertile';
@@ -21,7 +22,7 @@ export const cycleRepo = {
   },
 
   async setDay(uid: string, key: string, entry: DayEntry | null) {
-    if (entry) return setDoc(cycleRef(uid), { entries: { [key]: entry } }, { merge: true });
+    if (entry) { const w = dayWrite(key, entry); return setDoc(cycleRef(uid), w.data, w.options); }
     return updateDoc(cycleRef(uid), { [`entries.${key}`]: deleteField() });
   },
 
@@ -50,15 +51,20 @@ export const cycleRepo = {
 
   /**
    * Copies legacy root-level day entries into private/cycle, then removes them from the root.
-   * Write first, delete second: a crash in between re-runs as cleanup only.
+   * Reads from the server (never a stale cache), merges in every legacy key that private/cycle lacks,
+   * and deletes legacy keys only after that write succeeded. Throws when offline so the UI can wait.
    */
   async migrateIfNeeded(uid: string): Promise<number> {
-    const [root, cyc] = await Promise.all([getDoc(rootRef(uid)), getDoc(cycleRef(uid))]);
+    const [root, cyc] = await Promise.all([getDocFromServer(rootRef(uid)), getDocFromServer(cycleRef(uid))]);
     const rootData = (root.data() ?? {}) as Record<string, unknown>;
-    const plan = planMigration(rootData, cyc.exists());
-    if (plan) await setDoc(cycleRef(uid), { entries: plan.entries, settings: DEFAULT_CYCLE_SETTINGS });
-    const leftover = legacyKeysOf(rootData);
-    if (leftover.length) await updateDoc(rootRef(uid), Object.fromEntries(leftover.map((k) => [k, deleteField()])));
-    return plan ? plan.legacyKeys.length : 0;
+    const existing = cyc.exists() ? ((cyc.data().entries ?? {}) as Entries) : null;
+    const plan = planMigration(rootData, existing);
+    if (!plan) return 0;
+    const copied = Object.keys(plan.toCopy).length;
+    if (copied || !cyc.exists()) {
+      await setDoc(cycleRef(uid), { entries: plan.toCopy, ...(cyc.exists() ? {} : { settings: DEFAULT_CYCLE_SETTINGS }) }, { merge: true });
+    }
+    await updateDoc(rootRef(uid), Object.fromEntries(plan.legacyKeys.map((k) => [k, deleteField()])));
+    return copied;
   },
 };
