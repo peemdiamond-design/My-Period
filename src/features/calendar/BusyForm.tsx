@@ -75,7 +75,7 @@ export function BusyForm({ target, onClose }: { target: BusyFormTarget; onClose:
   async function remove(scope: 'all' | 'one') {
     if (!editing) return;
     if (scope === 'one') await busyRepo.excludeDate(couple!.id, editing.id, target!.date);
-    else await busyRepo.remove(couple!.id, editing.id);
+    else await busyRepo.remove(couple!.id, editing.id, user!.uid);
     onClose(); toast('ลบแล้ว');
   }
 

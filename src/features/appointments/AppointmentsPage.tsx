@@ -12,6 +12,7 @@ import { useToast } from '../../ui/Toast';
 import { apptRepo, useAppointments } from './apptRepo';
 import { downloadIcs } from './ics';
 import { STATUS_TH, transition, type Appt, type ApptAction } from './status';
+import { safeHttpsUrl } from './safeUrl';
 
 type Slot = { date: string; start: string; end: string };
 
@@ -53,7 +54,7 @@ function ApptForm({ open, onClose, initial }: { open: boolean; onClose: () => vo
   async function send() {
     if (!title.trim()) return setErr('ตั้งชื่อนัดก่อน');
     if (toMinutes(slot.end) <= toMinutes(slot.start)) return setErr('เวลาจบต้องหลังเวลาเริ่ม');
-    if (mapsUrl && !/^https:\/\//.test(mapsUrl)) return setErr('ลิงก์แผนที่ต้องขึ้นต้นด้วย https://');
+    if (mapsUrl.trim() && !safeHttpsUrl(mapsUrl.trim())) return setErr('ลิงก์แผนที่ต้องขึ้นต้นด้วย https://');
     await apptRepo.create(couple!.id, { createdBy: user!.uid, title: title.trim(), ...slot, place: place.trim() || undefined, mapsUrl: mapsUrl.trim() || undefined, note: note.trim() || undefined, status: 'pending', updatedAt: Date.now() });
     onClose(); toast(`ส่งคำชวนให้ ${partnerName} แล้ว`);
   }
@@ -114,7 +115,7 @@ export function ApptCard({ a }: { a: Appt }) {
     <Card className="grid gap-2">
       <div className="flex items-start justify-between gap-2">
         <div><p className="font-bold">{a.title}</p><p className="text-sm text-muted">{sub}</p>
-          {a.place && <p className="mt-0.5 flex items-center gap-1 text-sm"><MapPin size={14} />{a.mapsUrl ? <a className="underline" href={a.mapsUrl} target="_blank" rel="noreferrer noopener">{a.place}</a> : a.place}</p>}
+          {a.place && <p className="mt-0.5 flex items-center gap-1 text-sm"><MapPin size={14} />{safeHttpsUrl(a.mapsUrl) ? <a className="underline" href={safeHttpsUrl(a.mapsUrl)} target="_blank" rel="noreferrer noopener">{a.place}</a> : a.place}</p>}
           {a.note && <p className="text-sm text-muted">{a.note}</p>}
         </div>
         <Pill tone={st.tone}>{st.label}</Pill>

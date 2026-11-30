@@ -1,4 +1,5 @@
 import type { Appt } from './status';
+import { safeHttpsUrl } from './safeUrl';
 
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;').replace(/\r?\n/g, '\\n');
 const stamp = (date: string, hhmm: string) => `${date.replace(/-/g, '')}T${hhmm.replace(':', '')}00`;
@@ -17,7 +18,7 @@ export function toIcs(a: Appt): string {
     `SUMMARY:${esc(a.title)}`,
     ...(a.place ? [`LOCATION:${esc(a.place)}`] : []),
     ...(a.note ? [`DESCRIPTION:${esc(a.note)}`] : []),
-    ...(a.mapsUrl ? [`URL:${a.mapsUrl}`] : []),
+    ...(safeHttpsUrl(a.mapsUrl) ? [`URL:${safeHttpsUrl(a.mapsUrl)}`] : []),
     'END:VEVENT',
     'END:VCALENDAR',
   ];
