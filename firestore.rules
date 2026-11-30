@@ -10,13 +10,6 @@ service cloud.firestore {
       }
     }
 
-    // LEGACY: the old shared document used before Google sign-in.
-    // Signed-in users may read it once so the app can migrate it into their own space.
-    // After migrating, delete users/dart_data in the Firebase console and remove this block.
-    match /users/dart_data {
-      allow read: if request.auth != null;
-    }
-
     // Partner links: a read-only summary (no intimacy data) that anyone holding
     // the unguessable link code can read. Only the owner can create/update/delete it.
     match /shares/{code} {
