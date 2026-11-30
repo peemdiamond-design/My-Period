@@ -7,13 +7,13 @@ import { newId, REGISTRAR_CALENDAR_URL, type Semester } from './model';
 const emptySemester = (): Semester => ({ id: newId(), label: '', start: '', end: '', offDays: [] });
 const offLabel = (o: string) => { const [a, b] = o.split('..'); return b ? `${shortThai(a)} – ${shortThai(b)}` : shortThai(a); };
 
-export function SemesterSheet({ open, semester, onClose, onSave, onNewSemester }: {
-  open: boolean; semester: Semester | null; onClose: () => void; onSave: (s: Semester) => void; onNewSemester: (keepCourses: boolean) => void;
+export function SemesterSheet({ open, semester, suggestedLabel, onClose, onSave, onNewSemester }: {
+  open: boolean; semester: Semester | null; suggestedLabel?: string; onClose: () => void; onSave: (s: Semester) => void; onNewSemester: (keepCourses: boolean) => void;
 }) {
   const [s, setS] = useState<Semester>(emptySemester());
   const [from, setFrom] = useState(''), [to, setTo] = useState('');
   const [err, setErr] = useState('');
-  useEffect(() => { if (open) { setS(semester ? { ...semester, offDays: [...semester.offDays] } : emptySemester()); setErr(''); setFrom(''); setTo(''); } }, [open, semester]);
+  useEffect(() => { if (open) { setS(semester ? { ...semester, offDays: [...semester.offDays] } : { ...emptySemester(), label: suggestedLabel ?? '' }); setErr(''); setFrom(''); setTo(''); } }, [open, semester, suggestedLabel]);
 
   function save() {
     if (!s.start || !s.end) { setErr('ใส่วันเปิดและวันปิดภาค'); return; }

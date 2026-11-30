@@ -63,3 +63,20 @@ test('sync shows what will change before applying', () => {
   fireEvent.click(screen.getByRole('button', { name: 'ลงปฏิทินทั้งเทอม' }));
   expect(screen.getByText('เพิ่ม 3 · แก้ 0 · ลบ 0')).toBeTruthy();
 });
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+test('paste from reg: review lists the courses and blocks import until class times are set', () => {
+  renderPage();
+  fireEvent.click(screen.getByRole('button', { name: 'วางจาก reg มธ.' }));
+  const dlg = screen.getByRole('dialog');
+  fireEvent.change(within(dlg).getByLabelText(/ข้อความจากหน้าตารางเรียน/), { target: { value: readFileSync(join(__dirname, '__fixtures__/reg-sample.txt'), 'utf8') } });
+  fireEvent.click(within(dlg).getByRole('button', { name: 'อ่านตาราง' }));
+  expect(within(dlg).getByText(/เจอ 7 วิชา/)).toBeTruthy();
+  // CN201 and CN202 already exist in the fixture timetable? only CN201 does → skipped.
+  expect(within(dlg).getByText(/มีในตารางแล้ว/)).toBeTruthy();
+  fireEvent.click(within(dlg).getByRole('button', { name: /นำเข้า \d+ วิชา/ }));
+  expect(within(dlg).getByRole('alert').textContent).toMatch(/ใส่เวลาเรียนให้ครบ/);
+  expect(save).not.toHaveBeenCalled();
+});

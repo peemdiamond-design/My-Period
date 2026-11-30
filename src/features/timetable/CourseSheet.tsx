@@ -15,7 +15,6 @@ export function blankCourse(day: number, usedColors: string[]): Course {
 /** Returns an error message, or null when the course can be saved. */
 export function validateCourse(c: Course): string | null {
   if (!c.name.trim()) return 'ใส่ชื่อวิชาก่อน';
-  if (!Object.keys(c.sessions).length) return 'เพิ่มอย่างน้อย 1 คาบ';
   for (const s of Object.values(c.sessions)) if (toMinutes(s.end) <= toMinutes(s.start)) return 'เวลาจบต้องหลังเวลาเริ่ม';
   for (const e of Object.values(c.exams)) {
     if (!e.date) return 'ใส่วันที่สอบ';

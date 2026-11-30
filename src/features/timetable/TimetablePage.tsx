@@ -8,6 +8,7 @@ import { busyRepo, useBusy } from '../calendar/busyRepo';
 import { Button, Card, cx, EmptyState, PageHeader, Section, Sheet } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
 import { CourseSheet, blankCourse, type CourseTarget } from './CourseSheet';
+import { RegImportSheet } from './RegImportSheet';
 import { SemesterSheet } from './SemesterSheet';
 import { desiredBusy, KIND_TH, newId, nextSemester, planSync, sessionsOnDay, type Course, type Semester, type Timetable } from './model';
 import { applySync, timetableRepo, useTimetable } from './timetableRepo';
@@ -24,6 +25,8 @@ export function TimetablePage() {
   const [course, setCourse] = useState<CourseTarget>(null);
   const [semOpen, setSemOpen] = useState(false);
   const [confirmSync, setConfirmSync] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [suggestedLabel, setSuggestedLabel] = useState<string | undefined>();
   const [syncing, setSyncing] = useState(false);
   const plan = useMemo(() => (user ? planSync(busy, desiredBusy(tt, user.uid), user.uid, tt.semester?.id ?? null) : null), [busy, tt, user]);
   if (!user) return null;
@@ -32,6 +35,13 @@ export function TimetablePage() {
   const saveCourse = (id: string, c: Course) => { void save({ ...tt, courses: { ...tt.courses, [id]: c } }); setCourse(null); };
   const deleteCourse = (id: string) => { const courses = { ...tt.courses }; delete courses[id]; void save({ ...tt, courses }); setCourse(null); };
   const saveSemester = (s: Semester) => { void save({ ...tt, semester: s }); setSemOpen(false); };
+  const importCourses = (courses: Record<string, Course>, semesterLabel?: string) => {
+    void save({ ...tt, courses: { ...tt.courses, ...courses } });
+    setSuggestedLabel(semesterLabel);
+    setImportOpen(false);
+    toast(`นำเข้า ${Object.keys(courses).length} วิชาแล้ว${tt.semester ? '' : ' · ตั้งวันเปิด–ปิดภาคก่อนลงปฏิทิน'}`);
+    if (!tt.semester) setSemOpen(true);
+  };
   const startNew = (keep: boolean) => { void save(nextSemester(tt, keep)); setSemOpen(false); toast('เริ่มเทอมใหม่แล้ว ตั้งวันของเทอมก่อนลงปฏิทิน'); };
 
   const todays = sessionsOnDay(tt, day);
@@ -86,9 +96,12 @@ export function TimetablePage() {
         ))}
       </section>
 
-      <Section title="วิชาของฉัน" action={<button className="text-sm font-semibold text-accent" onClick={() => setCourse({ id: newId(), course: blankCourse(day, Object.values(tt.courses).map((c) => c.color)), isNew: true })}>+ เพิ่มวิชา</button>}>
+      <Section title="วิชาของฉัน" action={<div className="flex gap-3">
+        <button className="text-sm font-semibold text-accent" onClick={() => setImportOpen(true)}>วางจาก reg มธ.</button>
+        <button className="text-sm font-semibold text-accent" onClick={() => setCourse({ id: newId(), course: blankCourse(day, Object.values(tt.courses).map((c) => c.color)), isNew: true })}>+ เพิ่มวิชา</button>
+      </div>}>
         {courses.length === 0 ? (
-          <EmptyState title="ยังไม่มีวิชา" body="เพิ่มวิชา ใส่วันและเวลาเรียน แล้วกด “ลงปฏิทินทั้งเทอม” ทีเดียว" />
+          <EmptyState title="ยังไม่มีวิชา" body="เพิ่มวิชาเอง หรือ “วางจาก reg มธ.” แล้วกด “ลงปฏิทินทั้งเทอม” ทีเดียว" />
         ) : (
           <Card className="divide-y divide-line !p-0 overflow-hidden">
             {courses.map(([id, c]) => (
@@ -106,7 +119,8 @@ export function TimetablePage() {
       </Section>
 
       <CourseSheet target={course} onClose={() => setCourse(null)} onSave={saveCourse} onDelete={deleteCourse} />
-      <SemesterSheet open={semOpen} semester={tt.semester} onClose={() => setSemOpen(false)} onSave={saveSemester} onNewSemester={startNew} />
+      <RegImportSheet open={importOpen} timetable={tt} onClose={() => setImportOpen(false)} onImport={importCourses} />
+      <SemesterSheet open={semOpen} semester={tt.semester} suggestedLabel={suggestedLabel} onClose={() => setSemOpen(false)} onSave={saveSemester} onNewSemester={startNew} />
       <Sheet open={confirmSync} onClose={() => setConfirmSync(false)} title="ลงปฏิทินทั้งเทอม"
         footer={<><span className="flex-1" /><Button variant="ghost" onClick={() => setConfirmSync(false)}>ยกเลิก</Button><Button disabled={syncing} onClick={runSync}>{syncing ? 'กำลังลง…' : 'ยืนยัน'}</Button></>}>
         {plan && <p className="text-lg font-bold">เพิ่ม {plan.add.length} · แก้ {plan.update.length} · ลบ {plan.remove.length}</p>}
