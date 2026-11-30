@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Lock, Plus, Repeat as RepeatIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, GraduationCap, Lock, Plus, Repeat as RepeatIcon } from 'lucide-react';
 import { addDaysKey, fromMinutes, keyOf, parseKey, shortThai, THAI_MONTHS, THAI_WEEKDAYS, THAI_WEEKDAYS_SHORT, today } from '../../lib/dates';
 import { useAuth } from '../auth/AuthProvider';
 import { DEFAULT_WAKE } from '../auth/profile';
@@ -59,7 +59,10 @@ export function CalendarPage() {
 
   return (
     <>
-      <PageHeader title="ปฏิทินของเรา" right={<Button className="min-h-[40px] px-3" onClick={() => setForm({ mode: 'new', date: selected })}><Plus size={16} /> เพิ่มตาราง</Button>} />
+      <PageHeader title="ปฏิทินของเรา" right={<div className="flex gap-2">
+        <Link to="/timetable" aria-label="ตารางเรียน" className="grid h-10 w-10 place-items-center rounded-full border border-line bg-card"><GraduationCap size={18} /></Link>
+        <Button className="min-h-[40px] px-3" onClick={() => setForm({ mode: 'new', date: selected })}><Plus size={16} /> เพิ่มตาราง</Button>
+      </div>} />
       <Card className="grid gap-3 p-3">
         <div className="flex items-center justify-between">
           <button aria-label="เดือนก่อน" className="grid h-10 w-10 place-items-center rounded-full border border-line" onClick={() => shift(-1)}><ChevronLeft size={18} /></button>
@@ -108,7 +111,7 @@ export function CalendarPage() {
           .map((row, i) => 'o' in row ? (() => { const o = row.o; return (
           <button key={`${o.itemId}${i}`} onClick={() => setDetail(o)}
             className="flex items-center gap-3 rounded-card border border-line bg-card p-3 text-left">
-            <i className={cx('h-10 w-1.5 shrink-0 rounded-full', o.owner === '*' ? 'bg-accent' : o.owner === me ? 'bg-me' : 'bg-her')} aria-hidden />
+            <i className={cx('h-10 w-1.5 shrink-0 rounded-full', !o.color && (o.owner === '*' ? 'bg-accent' : o.owner === me ? 'bg-me' : 'bg-her'))} style={o.color ? { background: o.color } : undefined} aria-hidden />
             <span className="w-24 shrink-0 text-sm font-semibold tabular-nums">{timeText(o.startMin, o.endMin)}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{displayTitle(o, me)}</span>
@@ -134,7 +137,9 @@ export function CalendarPage() {
       <p className="text-center text-xs text-muted">ช่วงที่นับว่าว่าง {wake.start}–{wake.end}</p>
 
       <Sheet open={!!detail} onClose={() => setDetail(null)} title={detail ? displayTitle(detail, me) : ''}
-        footer={detail && (detail.owner === me && detailItem
+        footer={detail && (detail.owner === me && detailItem?.courseId
+          ? <Link to="/timetable"><Button>แก้ในตารางเรียน</Button></Link>
+          : detail.owner === me && detailItem
           ? <Button onClick={() => { setForm({ mode: 'edit', item: detailItem, date: detail.date }); setDetail(null); }}>แก้ไข</Button>
           : detail.owner === '*' ? <Link to="/appointments"><Button>ดูนัดทั้งหมด</Button></Link> : undefined)}>
         {detail && (

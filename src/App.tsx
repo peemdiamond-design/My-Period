@@ -20,6 +20,7 @@ import { UsPage } from './features/us/UsPage';
 import { HomePage } from './features/home/HomePage';
 import { MePage } from './features/me/MePage';
 import { PrivacyPage } from './features/privacy/PrivacyPage';
+import { TimetablePage } from './features/timetable/TimetablePage';
 
 function Splash() {
   return <div className="grid min-h-dvh place-items-center"><Logo size={72} /></div>;
@@ -57,6 +58,7 @@ function Gate() {
               <Route element={<ShellWithBadges />}>
                 <Route index element={<HomePage />} />
                 <Route path="calendar" element={<CalendarPage />} />
+                <Route path="timetable" element={<TimetablePage />} />
                 <Route path="appointments" element={<AppointmentsPage />} />
                 <Route path="appointments/new" element={<AppointmentsPage create />} />
                 <Route path="us" element={<UsPage />} />

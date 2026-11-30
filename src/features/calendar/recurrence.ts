@@ -23,7 +23,7 @@ export type BusyItem = {
   color?: string;
 };
 
-export type Occurrence = { itemId: string; owner: string; date: string; startMin: number; endMin: number; title: string; private: boolean };
+export type Occurrence = { itemId: string; owner: string; date: string; startMin: number; endMin: number; title: string; private: boolean; color?: string };
 
 function occursOn(item: BusyItem, key: string): boolean {
   if (key < item.date || item.exceptions.includes(key)) return false;
@@ -40,7 +40,7 @@ export function expandBusy(items: BusyItem[], fromKey: string, toKey: string): O
     for (const it of items) {
       if (!occursOn(it, k)) continue;
       out.push({
-        itemId: it.id, owner: it.owner, date: k, title: it.title, private: it.private,
+        itemId: it.id, owner: it.owner, date: k, title: it.title, private: it.private, ...(it.color ? { color: it.color } : {}),
         startMin: it.allDay ? 0 : toMinutes(it.start ?? '00:00'),
         endMin: it.allDay ? 1440 : toMinutes(it.end ?? '24:00'),
       });

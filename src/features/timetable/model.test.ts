@@ -3,7 +3,7 @@ import { desiredBusy, nextSemester, offDayDates, planSync, type Timetable } from
 
 // 12 Jan 2027 is a Tuesday.
 const base = (): Timetable => ({
-  semester: { label: '2/2569', start: '2027-01-12', end: '2027-05-08', offDays: ['2027-03-01..2027-03-07', '2027-04-13', '2026-12-31'] },
+  semester: { id: 't1', label: '2/2569', start: '2027-01-12', end: '2027-05-08', offDays: ['2027-03-01..2027-03-07', '2027-04-13', '2026-12-31'] },
   courses: {
     c1: {
       code: 'CN201', name: 'Data Structures', color: '#E5484D', private: false,
@@ -21,40 +21,43 @@ test('off days expand ranges, drop dates outside the semester, and fix reversed 
 
 test('each session becomes one weekly item for the whole semester, skipping off days on that weekday', () => {
   const d = desiredBusy(base(), 'A');
-  const mon = d.crs_c1_s1;
+  const mon = d.crs_t1_c1_s1;
   expect(mon).toMatchObject({
     owner: 'A', title: 'CN201 Data Structures', private: false, date: '2027-01-18', allDay: false, start: '09:30', end: '12:30',
-    repeat: { freq: 'weekly', days: [1], until: '2027-05-08' }, courseId: 'c1', sessionId: 's1', color: '#E5484D',
+    repeat: { freq: 'weekly', days: [1], until: '2027-05-08' }, termId: 't1', courseId: 'c1', sessionId: 's1', color: '#E5484D',
   });
   expect(mon.exceptions).toEqual(['2027-03-01']);
-  expect(d.crs_c1_s2.date).toBe('2027-01-13');
-  expect(d.crs_c1_s2.exceptions).toEqual(['2027-03-03']);
+  expect(d.crs_t1_c1_s2.date).toBe('2027-01-13');
+  expect(d.crs_t1_c1_s2.exceptions).toEqual(['2027-03-03']);
 });
 
 test('exams become one-off items', () => {
-  expect(desiredBusy(base(), 'A').exm_c1_e1).toMatchObject({ title: 'สอบ CN201', date: '2027-03-03', allDay: false, start: '09:00', end: '12:00', repeat: { freq: 'none' }, examId: 'e1' });
+  expect(desiredBusy(base(), 'A').exm_t1_c1_e1).toMatchObject({ title: 'สอบ CN201', date: '2027-03-03', allDay: false, start: '09:00', end: '12:00', repeat: { freq: 'none' }, examId: 'e1' });
   const t = base(); t.courses.c1.exams.e1 = { date: '2027-03-03' };
-  expect(desiredBusy(t, 'A').exm_c1_e1).toMatchObject({ allDay: true });
+  expect(desiredBusy(t, 'A').exm_t1_c1_e1).toMatchObject({ allDay: true });
 });
 
 test('no semester means nothing to sync; private courses stay private', () => {
   expect(desiredBusy({ ...base(), semester: null }, 'A')).toEqual({});
   const t = base(); t.courses.c1.private = true;
-  expect(desiredBusy(t, 'A').crs_c1_s1.private).toBe(true);
+  expect(desiredBusy(t, 'A').crs_t1_c1_s1.private).toBe(true);
 });
 
 const asItem = (id: string, x: object): BusyItem => ({ id, ...(x as Omit<BusyItem, 'id'>) });
 
 test('sync is idempotent and never touches hand-made or partner items', () => {
   const want = desiredBusy(base(), 'A');
-  const first = planSync([], want, 'A');
-  expect(first.add.map(([id]) => id).sort()).toEqual(['crs_c1_s1', 'crs_c1_s2', 'exm_c1_e1']);
+  const first = planSync([], want, 'A', 't1');
+  expect(first.add.map(([id]) => id).sort()).toEqual(['crs_t1_c1_s1', 'crs_t1_c1_s2', 'exm_t1_c1_e1']);
   const existing = [
     ...Object.entries(want).map(([id, x]) => asItem(id, x)),
     asItem('hand1', { owner: 'A', title: 'ทำงาน', private: false, date: '2027-01-12', allDay: true, repeat: { freq: 'none' }, exceptions: [] }),
-    asItem('crs_x_y', { owner: 'B', title: 'partner course', private: false, date: '2027-01-12', allDay: true, repeat: { freq: 'none' }, exceptions: [], courseId: 'x' }),
+    asItem('crs_t1_x_y', { owner: 'B', title: 'partner course', private: false, date: '2027-01-12', allDay: true, repeat: { freq: 'none' }, exceptions: [], termId: 't1', courseId: 'x' }),
+    asItem('crs_old_c1_s1', { owner: 'A', title: 'last term', private: false, date: '2026-08-10', allDay: false, repeat: { freq: 'weekly', days: [1] }, exceptions: [], termId: 'old', courseId: 'c1' }),
   ];
-  expect(planSync(existing, want, 'A')).toEqual({ add: [], update: [], remove: [] });
+  expect(planSync(existing, want, 'A', 't1')).toEqual({ add: [], update: [], remove: [] });
+  // Between terms (no semester set) nothing is touched at all.
+  expect(planSync(existing, {}, 'A', null)).toEqual({ add: [], update: [], remove: [] });
 });
 
 test('editing or deleting a course updates or removes only its items', () => {
@@ -62,9 +65,9 @@ test('editing or deleting a course updates or removes only its items', () => {
   const existing = Object.entries(desiredBusy(t, 'A')).map(([id, x]) => asItem(id, x));
   t.courses.c1.sessions.s1.start = '10:00';
   delete t.courses.c1.sessions.s2;
-  const p = planSync(existing, desiredBusy(t, 'A'), 'A');
-  expect(p.update.map(([id]) => id)).toEqual(['crs_c1_s1']);
-  expect(p.remove).toEqual(['crs_c1_s2']);
+  const p = planSync(existing, desiredBusy(t, 'A'), 'A', 't1');
+  expect(p.update.map(([id]) => id)).toEqual(['crs_t1_c1_s1']);
+  expect(p.remove).toEqual(['crs_t1_c1_s2']);
   expect(p.add).toEqual([]);
 });
 

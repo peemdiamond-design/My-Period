@@ -1,7 +1,7 @@
 /**
  * Semester timetable → calendar busy items. Pure; no Firebase.
  *
- * Each course session becomes ONE weekly busy item with a deterministic id (crs_{course}_{session}),
+ * Each course session becomes ONE weekly busy item with a deterministic id (crs_{term}_{course}_{session}),
  * so syncing twice never duplicates and editing a course updates its items in place.
  */
 import { addDaysKey, weekdayOf } from '../../lib/dates';
@@ -12,10 +12,11 @@ export type Session = { day: number; start: string; end: string; room?: string; 
 export type Exam = { date: string; start?: string; end?: string; note?: string };
 export type Course = { code?: string; name: string; color: string; private: boolean; sessions: Record<string, Session>; exams: Record<string, Exam> };
 /** offDays entries are 'YYYY-MM-DD' or a range 'YYYY-MM-DD..YYYY-MM-DD'. */
-export type Semester = { label: string; start: string; end: string; offDays: string[] };
+export type Semester = { id: string; label: string; start: string; end: string; offDays: string[] };
 export type Timetable = { semester: Semester | null; courses: Record<string, Course>; archived: { semester: Semester; courses: Record<string, Course> }[] };
 
-export type CourseBusy = Omit<BusyItem, 'id'> & { courseId: string; sessionId?: string; examId?: string; color: string };
+/** termId scopes sync to one semester, so a new term never rewrites or deletes the old term's classes. */
+export type CourseBusy = Omit<BusyItem, 'id'> & { termId: string; courseId: string; sessionId?: string; examId?: string; color: string };
 
 export const KIND_TH: Record<SessionKind, string> = { lecture: 'บรรยาย', lab: 'แล็บ', other: 'อื่นๆ' };
 /** Readable on both the light and dark themes. */
@@ -54,30 +55,34 @@ export function desiredBusy(t: Timetable, owner: string): Record<string, CourseB
       const date = firstOnOrAfter(s.start, x.day);
       if (date > s.end) continue;
       const repeat: Repeat = { freq: 'weekly', days: [x.day], until: s.end };
-      out[`crs_${courseId}_${sessionId}`] = {
+      out[`crs_${s.id}_${courseId}_${sessionId}`] = {
         owner, title: titleOf(c), private: c.private, date, allDay: false, start: x.start, end: x.end,
-        repeat, exceptions: off.filter((k) => weekdayOf(k) === x.day), courseId, sessionId, color: c.color,
+        repeat, exceptions: off.filter((k) => weekdayOf(k) === x.day), termId: s.id, courseId, sessionId, color: c.color,
       };
     }
     for (const [examId, e] of Object.entries(c.exams)) {
       const timed = !!(e.start && e.end);
-      out[`exm_${courseId}_${examId}`] = {
+      out[`exm_${s.id}_${courseId}_${examId}`] = {
         owner, title: `สอบ ${c.code || c.name}`, private: c.private, date: e.date, allDay: !timed,
-        ...(timed ? { start: e.start, end: e.end } : {}), repeat: { freq: 'none' }, exceptions: [], courseId, examId, color: c.color,
+        ...(timed ? { start: e.start, end: e.end } : {}), repeat: { freq: 'none' }, exceptions: [], termId: s.id, courseId, examId, color: c.color,
       };
     }
   }
   return out;
 }
 
-const SYNC_KEYS = ['title', 'private', 'date', 'allDay', 'start', 'end', 'repeat', 'exceptions', 'courseId', 'sessionId', 'examId', 'color'] as const;
+const SYNC_KEYS = ['title', 'private', 'date', 'allDay', 'start', 'end', 'repeat', 'exceptions', 'termId', 'courseId', 'sessionId', 'examId', 'color'] as const;
 const pick = (x: object) => JSON.stringify(SYNC_KEYS.map((k) => (x as Record<string, unknown>)[k] ?? null));
 
 export type SyncPlan = { add: [string, CourseBusy][]; update: [string, CourseBusy][]; remove: string[] };
 
-/** Only this owner's course items are compared; hand-made and partner items are never touched. */
-export function planSync(existing: BusyItem[], desired: Record<string, CourseBusy>, owner: string): SyncPlan {
-  const mine = new Map(existing.filter((i) => i.owner === owner && (i as Partial<CourseBusy>).courseId).map((i) => [i.id, i]));
+/**
+ * Only this owner's items from this term are compared. Hand-made items, the partner's items and
+ * earlier terms' classes are never touched. No current term (termId null) → nothing to do.
+ */
+export function planSync(existing: BusyItem[], desired: Record<string, CourseBusy>, owner: string, termId: string | null): SyncPlan {
+  if (!termId) return { add: [], update: [], remove: [] };
+  const mine = new Map(existing.filter((i) => i.owner === owner && (i as Partial<CourseBusy>).termId === termId).map((i) => [i.id, i]));
   const plan: SyncPlan = { add: [], update: [], remove: [] };
   for (const [id, want] of Object.entries(desired)) {
     const have = mine.get(id);
