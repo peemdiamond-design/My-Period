@@ -35,3 +35,10 @@ export function needsMyAction(c: Complaint, me: string, now: number, members: [s
   if (st === 'open') return c.resolvedBy.length > 0 && !c.resolvedBy.includes(me);
   return false;
 }
+
+/** Own complaints win over the delivered copy; newest first. */
+export function mergeComplaints(mine: Complaint[], delivered: Complaint[]): Complaint[] {
+  const byId = new Map<string, Complaint>();
+  [...delivered, ...mine].forEach((c) => byId.set(c.id, c));
+  return [...byId.values()].sort((a, b) => b.createdAt - a.createdAt);
+}

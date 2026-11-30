@@ -1,10 +1,10 @@
-import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, setDoc, Timestamp, updateDoc, where } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDocs, limit, onSnapshot, orderBy, query, setDoc, Timestamp, updateDoc, where } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { db } from '../../lib/firebase';
 import { useAuth } from '../auth/AuthProvider';
 import { useCouple } from '../couple/CoupleProvider';
 import type { Agreement } from './agreements';
-import type { Complaint } from './complaints';
+import { mergeComplaints, type Complaint } from './complaints';
 
 const sub = (cid: string, name: string) => collection(db, 'couples', cid, name);
 const clean = <T extends object>(o: T): T => JSON.parse(JSON.stringify(o));
@@ -16,17 +16,33 @@ export type Reply = { id: string; author: string; text: string; createdAt: numbe
 export type Thanks = { id: string; author: string; text: string; createdAt: number };
 
 export const usRepo = {
-  /** My own complaints (any time) + everything already delivered. The delivered query is time-bound, so callers re-subscribe periodically. */
-  watchComplaints(cid: string, me: string, cb: (list: Complaint[]) => void) {
+  /**
+   * My own complaints (any time) + everything already delivered. The delivered query is time-bound
+   * (rules only allow deliverAt <= request.time), so callers re-subscribe periodically. If the device
+   * clock runs fast and the query is rejected, retry once with a wider margin.
+   */
+  watchComplaints(cid: string, me: string, cb: (list: Complaint[]) => void, marginMs = 5000) {
     let mine: Complaint[] = [], delivered: Complaint[] = [];
-    const emit = () => {
-      const byId = new Map<string, Complaint>();
-      [...delivered, ...mine].forEach((c) => byId.set(c.id, c));
-      cb([...byId.values()].sort((a, b) => b.createdAt - a.createdAt));
+    let u2: (() => void) | undefined;
+    const emit = () => cb(mergeComplaints(mine, delivered));
+    const u1 = onSnapshot(query(sub(cid, 'complaints'), where('author', '==', me)), (s) => { mine = s.docs.map((d) => fromComplaint(d.id, d.data() as ComplaintDoc)); emit(); },
+      (e) => console.warn('own complaints listener failed', e));
+    const listenDelivered = (margin: number) => {
+      u2 = onSnapshot(query(sub(cid, 'complaints'), where('deliverAt', '<=', Timestamp.fromMillis(Date.now() - margin))),
+        (s) => { delivered = s.docs.map((d) => fromComplaint(d.id, d.data() as ComplaintDoc)); emit(); },
+        (e) => { console.warn('delivered complaints listener failed', e); if (margin < 120_000) listenDelivered(120_000); });
     };
-    const u1 = onSnapshot(query(sub(cid, 'complaints'), where('author', '==', me)), (s) => { mine = s.docs.map((d) => fromComplaint(d.id, d.data() as ComplaintDoc)); emit(); });
-    const u2 = onSnapshot(query(sub(cid, 'complaints'), where('deliverAt', '<=', Timestamp.fromMillis(Date.now() - 5000))), (s) => { delivered = s.docs.map((d) => fromComplaint(d.id, d.data() as ComplaintDoc)); emit(); });
-    return () => { u1(); u2(); };
+    listenDelivered(marginMs);
+    return () => { u1(); u2?.(); };
+  },
+  /** One-off read with the same two rule-provable queries (used by export). */
+  async readComplaints(cid: string, me: string): Promise<Complaint[]> {
+    const [a, b] = await Promise.all([
+      getDocs(query(sub(cid, 'complaints'), where('author', '==', me))),
+      getDocs(query(sub(cid, 'complaints'), where('deliverAt', '<=', Timestamp.fromMillis(Date.now() - 120_000)))),
+    ]);
+    const map = (s: typeof a) => s.docs.map((d) => fromComplaint(d.id, d.data() as ComplaintDoc));
+    return mergeComplaints(map(a), map(b));
   },
   addComplaint(cid: string, c: Omit<Complaint, 'id'>) {
     return addDoc(sub(cid, 'complaints'), { ...clean({ ...c, deliverAt: 0 }), deliverAt: Timestamp.fromMillis(c.deliverAt) });
@@ -53,13 +69,13 @@ export const usRepo = {
   addThanks(cid: string, author: string, text: string) { return addDoc(sub(cid, 'thanks'), { author, text, createdAt: Date.now() }); },
 };
 
-/** Re-subscribes every minute so complaints become visible when their delay passes. */
+/** Re-subscribes every 20 s so new and newly-delivered complaints show up for the partner. */
 export function useComplaints(): Complaint[] {
   const { user } = useAuth();
   const { couple } = useCouple();
   const [list, setList] = useState<Complaint[]>([]);
   const [tick, setTick] = useState(0);
-  useEffect(() => { const t = window.setInterval(() => setTick((n) => n + 1), 60_000); return () => window.clearInterval(t); }, []);
+  useEffect(() => { const t = window.setInterval(() => setTick((n) => n + 1), 20_000); return () => window.clearInterval(t); }, []);
   useEffect(() => {
     if (!couple || !user) { setList([]); return; }
     return usRepo.watchComplaints(couple.id, user.uid, setList);
