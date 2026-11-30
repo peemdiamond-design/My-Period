@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { deleteUser, GoogleAuthProvider, reauthenticateWithPopup } from 'firebase/auth';
 import { auth, db } from '../../lib/firebase';
 import { deletionTargets } from './deletionTargets';
@@ -19,7 +19,8 @@ export async function deleteAccount(uid: string): Promise<void> {
     myBusyIds: (await getDocs(query(collection(db, 'couples', c.id, 'busy'), where('owner', '==', uid)))).docs.map((d) => d.id),
   })));
 
-  const paths = deletionTargets(uid, withBusy);
+  const pending = (await getDoc(doc(db, 'users', uid))).data()?.pendingInvite as string | null | undefined;
+  const paths = deletionTargets(uid, withBusy, pending);
   for (let i = 0; i < paths.length; i += 400) {
     const b = writeBatch(db);
     paths.slice(i, i + 400).forEach((p) => b.delete(doc(db, p)));

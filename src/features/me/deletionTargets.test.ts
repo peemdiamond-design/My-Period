@@ -16,3 +16,7 @@ test('covers my data in every couple (ended ones too) and the profile doc last',
 test('works with no couples', () => {
   expect(deletionTargets('A', [])).toEqual(['users/A/private/cycle', 'users/A/private/busyTitles', 'users/A/private/push', 'users/A/meta/profile', 'users/A']);
 });
+
+test('an unused invite (with my name and photo) is deleted too', () => {
+  expect(deletionTargets('A', [], 'ABC234')[0]).toBe('invites/ABC234');
+});
