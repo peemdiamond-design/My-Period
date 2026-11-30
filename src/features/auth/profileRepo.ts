@@ -13,6 +13,7 @@ function fromDoc(data: Record<string, unknown> | undefined, fallback: Profile): 
     photoURL: (d.photoURL as string | null) ?? fallback.photoURL,
     coupleId: (d.coupleId as string | null) ?? null,
     cycleEnabled: (d.cycleEnabled as boolean) ?? fallback.cycleEnabled,
+    cycleAsked: (d.cycleAsked as boolean) ?? fallback.cycleAsked,
     theme: (d.theme as Profile['theme']) ?? 'system',
     wakeWindow: (d.wakeWindow as Profile['wakeWindow']) ?? { ...DEFAULT_WAKE },
   };
@@ -26,7 +27,7 @@ export const profileRepo = {
     const base = newProfile(user);
     if (data && 'nickname' in data) return fromDoc(data, base);
     const hasLegacyCycle = !!data && Object.keys(data).some(isDateKey);
-    const created: Profile = { ...base, cycleEnabled: hasLegacyCycle };
+    const created: Profile = { ...base, cycleEnabled: hasLegacyCycle, cycleAsked: hasLegacyCycle };
     await setDoc(ref(uid), created, { merge: true });
     return created;
   },
