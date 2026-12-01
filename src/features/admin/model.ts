@@ -51,11 +51,9 @@ export function validateRequest(r: Pick<AdminRequest, 'action' | 'target' | 'con
   return null;
 }
 
+/** Spark daily free quota, shown for reference. Live usage needs billing (Monitoring API), so the admin page links to the Firebase console instead. */
 export const LIMITS = { reads: 50_000, writes: 20_000, deletes: 20_000 } as const;
-export type Usage = { reads: number; writes: number; deletes: number };
-export const ALERT_AT = 0.7;
-export const quotaAlerts = (u: Usage): (keyof Usage)[] =>
-  (Object.keys(LIMITS) as (keyof Usage)[]).filter((k) => u[k] >= LIMITS[k] * ALERT_AT);
+export const FIRESTORE_USAGE_URL = 'https://console.firebase.google.com/project/my-period-d2e81/firestore/databases/-default-/usage';
 
 export const NOTIFIER_LAG_ALERT_MS = 60 * 60_000;
 export const RESULT_TTL_MS = 7 * 24 * 3600_000;
@@ -71,10 +69,9 @@ export type Stats = {
 /** admin/stats/days/{day}: one row per Bangkok day for the trend lines. */
 export type DayStat = { day: string; users: number; dau: number; couplesActive: number };
 export type RunInfo = { name: string; conclusion: string | null; status: string; at: number; url: string };
-/** admin/health, written by the same job. `usage` is null until Monitoring access is granted. */
+/** admin/health, written by the same job. */
 export type Health = {
   updatedAt: number;
-  usage: Usage | null; usageError: string | null;
   notifierLastRun: number | null;
   supportLastRun: number | null;
   runs: RunInfo[];

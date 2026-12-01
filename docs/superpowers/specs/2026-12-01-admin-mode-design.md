@@ -99,6 +99,10 @@ Admins gain **no** read on `users/**`, `couples/**`, `invites/**`.
 - Results containing emails are wiped after 7 days by the same job.
 
 ### Phase 3 — health and quota
+> **Changed 2026-12-01:** the Monitoring API refuses `timeSeries.list` on projects without billing, so live quota
+> reading and quota alerts were dropped. The ระบบ tab shows the Spark limits and links to the Firebase console usage
+> page; the `roles/monitoring.viewer` grant was removed. Notifier-lag alerts remain.
+
 - Stats job also reads Cloud Monitoring (`firestore.googleapis.com/document/{read,write,delete}_count`) for
   today and yesterday → `admin/health`, with notifier `lastRun` lag, last stats/support run, and recent
   failures of Notify/Deploy via the GitHub API (`actions: read`).
