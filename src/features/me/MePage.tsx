@@ -20,6 +20,8 @@ import { useToast } from '../../ui/Toast';
 import { buildExport, downloadJson } from './exportData';
 import { deleteAccount } from './deleteAccount';
 import { usRepo } from '../us/usRepo';
+import { FeedbackSheet } from '../admin/FeedbackSheet';
+import { useIsAdmin } from '../admin/useIsAdmin';
 
 function Row({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   return (
@@ -87,6 +89,8 @@ export function MePage() {
   const [bio, setBio] = useState(false);
   const [confirmDel, setConfirmDel] = useState('');
   const [delOpen, setDelOpen] = useState(false);
+  const [fbOpen, setFbOpen] = useState(false);
+  const isAdmin = useIsAdmin(user);
   useEffect(() => { bioAvailable().then(setBio); }, []);
   useEffect(() => { setNick(profile?.nickname ?? ''); }, [profile?.nickname]);
   if (!user || !profile) return null;
@@ -204,11 +208,14 @@ export function MePage() {
       <Card className="grid gap-2">
         <h2 className="font-bold">ข้อมูลของฉัน</h2>
         <Link to="/privacy" className="flex min-h-[44px] items-center justify-between rounded-2xl border border-line px-4 text-sm font-bold">ความเป็นส่วนตัว: ใครเห็นอะไร <span aria-hidden>›</span></Link>
+        <button type="button" onClick={() => setFbOpen(true)} className="flex min-h-[44px] items-center justify-between rounded-2xl border border-line px-4 text-sm font-bold">แจ้งปัญหา / เสนอไอเดีย <span aria-hidden>›</span></button>
+        {isAdmin && <Link to="/admin" className="flex min-h-[44px] items-center justify-between rounded-2xl border border-accent px-4 text-sm font-bold text-accent">แอดมิน <span aria-hidden>›</span></Link>}
         <Button variant="ghost" onClick={exportAll}>ดาวน์โหลดข้อมูล (JSON)</Button>
         <Button variant="ghost" onClick={() => { if (confirm('ออกจากระบบ?')) signOut(); }}>ออกจากระบบ</Button>
         <Button variant="danger" onClick={() => setDelOpen(true)}>ลบบัญชี</Button>
       </Card>
 
+      <FeedbackSheet uid={user.uid} open={fbOpen} onClose={() => setFbOpen(false)} onSent={() => { setFbOpen(false); toast('ส่งแล้ว ขอบคุณมาก 💛'); }} />
       <PinSheet flow={pinFlow} onDone={(msg) => { setPinFlow(null); setLock(readLock()); if (msg) toast(msg); }} />
       <Sheet open={delOpen} onClose={() => setDelOpen(false)} title="ลบบัญชีถาวร" footer={<><span className="flex-1" /><Button variant="ghost" onClick={() => setDelOpen(false)}>ยกเลิก</Button>
         <Button variant="danger" disabled={confirmDel !== 'ลบ'} onClick={async () => { try { await deleteAccount(user.uid); writeLock(null); } catch { toast('ลบไม่สำเร็จ ลองใหม่อีกครั้ง'); } }}>ลบถาวร</Button></>}>

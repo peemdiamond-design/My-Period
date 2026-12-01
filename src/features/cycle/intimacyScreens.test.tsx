@@ -6,6 +6,9 @@ import { computeModel, type Entries } from './model';
 
 const t = today();
 const day = (n: number) => keyOf(new Date(t.getFullYear(), t.getMonth(), n));
+// A cell's label gains ", วันนี้" when it is today (the 1st or 2nd of the month).
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const cell = (label: string) => new RegExp(`^${esc(label)}(, วันนี้)?$`);
 const entries: Entries = {
   [day(1)]: { isPeriod: true, flow: 'Medium', isSex: true, sexProtection: 'protected', note: '' },
   [day(2)]: { isPeriod: false, isSex: false, note: 'x' },
@@ -22,12 +25,12 @@ const { StatsPage } = await import('./StatsPage');
 
 test('calendar marks intimacy days and the filter dims the others', () => {
   render(<MemoryRouter><CyclePage /></MemoryRouter>);
-  const marked = screen.getByRole('button', { name: `${day(1)}, ประจำเดือน, มีเพศสัมพันธ์ (ป้องกัน)` });
+  const marked = screen.getByRole('button', { name: cell(`${day(1)}, ประจำเดือน, มีเพศสัมพันธ์ (ป้องกัน)`) });
   expect(within(marked).getByText('🤎')).toBeTruthy();
-  const plain = screen.getByRole('button', { name: day(2) });
+  const plain = screen.getByRole('button', { name: cell(day(2)) });
   expect(plain.className).not.toContain('opacity-30');
   fireEvent.click(screen.getByRole('button', { name: '🤎 เฉพาะวันที่มี' }));
-  expect(screen.getByRole('button', { name: day(2) }).className).toContain('opacity-30');
+  expect(screen.getByRole('button', { name: cell(day(2)) }).className).toContain('opacity-30');
 });
 
 test('stats page shows the intimacy KPIs, protection split and love log', () => {

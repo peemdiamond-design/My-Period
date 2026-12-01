@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  // Build number for admin "min build" (forces stale PWAs to reload). Tests see 0 = unknown.
+  define: { __APP_BUILD__: JSON.stringify(process.env.VITEST ? 0 : Date.now()) },
   plugins: [
     react(),
     VitePWA({

@@ -59,3 +59,26 @@ export const quotaAlerts = (u: Usage): (keyof Usage)[] =>
 
 export const NOTIFIER_LAG_ALERT_MS = 60 * 60_000;
 export const RESULT_TTL_MS = 7 * 24 * 3600_000;
+
+/** admin/stats, written hourly by scripts/admin-stats.ts. */
+export type Stats = {
+  updatedAt: number;
+  users: number; newUsers7d: number; dau: number; wau: number; mau: number; pushUsers: number;
+  couplesActive: number; couplesEnded: number;
+  totals: { busy: number; timetableBusy: number; appointments: number; complaints: number; agreements: number; thanks: number; cycleShares: number };
+  builds: Record<string, number>;
+};
+/** admin/stats/days/{day}: one row per Bangkok day for the trend lines. */
+export type DayStat = { day: string; users: number; dau: number; couplesActive: number };
+export type RunInfo = { name: string; conclusion: string | null; status: string; at: number; url: string };
+/** admin/health, written by the same job. `usage` is null until Monitoring access is granted. */
+export type Health = {
+  updatedAt: number;
+  usage: Usage | null; usageError: string | null;
+  notifierLastRun: number | null;
+  supportLastRun: number | null;
+  runs: RunInfo[];
+  alerts: string[];
+  alertedDay?: string;
+};
+export type Feedback = { id: string; uid: string; kind: 'bug' | 'idea'; text: string; status: 'new' | 'done'; appBuild?: number; createdAt: number };
