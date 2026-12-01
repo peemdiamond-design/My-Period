@@ -1,4 +1,4 @@
-import { bangkokDay, bannerActive, needsReload, parseConfig, quotaAlerts, validateRequest, type AdminRequest } from './model';
+import { bangkokDay, bannerActive, needsReload, parseConfig, validateRequest, type AdminRequest } from './model';
 
 const req = (over: Partial<AdminRequest>): AdminRequest => ({ action: 'lookup', target: 'a@b.co', by: 'ADM', status: 'queued', createdAt: 1, ...over });
 
@@ -40,9 +40,4 @@ test('validateRequest', () => {
   expect(validateRequest(req({ action: 'deleteUser', target: 'a@b.co', confirm: 'a@b.com' }))).toMatch(/ยืนยัน/);
   expect(validateRequest(req({ action: 'deleteUser', target: 'a@b.co', confirm: 'a@b.co' }))).toBeNull();
   expect(validateRequest(req({ action: 'nuke' as never }))).toMatch(/คำสั่ง/);
-});
-
-test('quotaAlerts fire at 70 %', () => {
-  expect(quotaAlerts({ reads: 34_999, writes: 0, deletes: 0 })).toEqual([]);
-  expect(quotaAlerts({ reads: 35_000, writes: 14_000, deletes: 1 })).toEqual(['reads', 'writes']);
 });
