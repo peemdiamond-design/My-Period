@@ -55,8 +55,10 @@ Within B, admin identity is a Firebase Auth **custom claim** `admin: true` (chec
 ## Design
 
 ### Identity
-- `admin-grant.yml` (`workflow_dispatch`, input `email`, `mode: grant|revoke`): sets/clears the claim and writes
-  `adminLog`. Only people with write access to the repo can run it.
+- `admin-grant.yml` (`workflow_dispatch`, no inputs): grants the claim to every email in the `ADMIN_EMAILS` repo
+  secret and writes `adminLog`. The repo is **public**, so emails never go in inputs or logs; later grants and
+  revokes are support actions from `/admin`. Only people with write access to the repo can run it.
+- Jobs never print emails, uids or counts to the (public) Actions log.
 - Client reads the claim from `getIdTokenResult()`; the Me page shows an "แอดมิน" row only for admins;
   `/admin` is lazy-loaded (not in the normal bundle) and also checks the claim.
 
@@ -118,5 +120,5 @@ Add a section: what the admin sees (counts, account status, feedback you send), 
 Exact UI layout inside each tab, sparkline drawing, copy wording, index definitions the count queries need.
 
 ## Owner steps (asked at the time, never done silently)
-1. Deploy rules + indexes before merge. 2. Merge. 3. Run `admin-grant` for their own email.
+1. Deploy rules + indexes before merge. 2. Merge. 3. Set the `ADMIN_EMAILS` secret and run `admin-grant`.
 4. Grant `roles/monitoring.viewer` for the quota card.
