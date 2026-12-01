@@ -22,7 +22,7 @@ export default function AdminPage({ isAdmin = useIsAdmin }: { isAdmin?: typeof u
   return (
     <>
       <PageHeader title="แอดมิน" sub="เห็นแค่ตัวเลขและสถานะ ไม่เห็นเนื้อหาของใคร" right={back} />
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {TABS.map(([k, l]) => <Chip key={k} selected={tab === k} onClick={() => setTab(k)} className="shrink-0">{l}</Chip>)}
       </div>
       {tab === 'overview' && <OverviewTab />}
