@@ -3,6 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
     function me() { return request.auth.uid; }
     function coupleDoc(cid) { return get(/databases/$(database)/documents/couples/$(cid)).data; }
     function isMember(cid) { return signedIn() && me() in coupleDoc(cid).members; }
@@ -149,6 +150,52 @@ service cloud.firestore {
         allow create: if canWrite(cid) && request.resource.data.author == me();
         allow delete: if canWrite(cid) && resource.data.author == me();
       }
+    }
+
+    // ---- Admin mode. Admins get these paths only: never users/**, couples/** or invites/**. ----
+
+    // App-wide switches (banner, maintenance, min build). Readable before sign-in.
+    match /config/app {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // In-app bug reports and ideas: users may only send; admins read and mark done.
+    match /feedback/{id} {
+      allow create: if signedIn()
+        && request.resource.data.uid == me()
+        && request.resource.data.kind in ['bug', 'idea']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.status == 'new'
+        && request.resource.data.keys().hasOnly(['uid', 'kind', 'text', 'status', 'appBuild', 'createdAt']);
+      allow read: if isAdmin();
+      allow update: if isAdmin() && changedOnly(['status']) && request.resource.data.status in ['new', 'done'];
+      allow delete: if false;
+    }
+
+    // Support actions an admin queues; GitHub Actions (Admin SDK) runs them and writes the result.
+    match /adminRequests/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.by == me()
+        && request.resource.data.status == 'queued'
+        && request.resource.data.keys().hasOnly(['action', 'target', 'confirm', 'by', 'status', 'createdAt']);
+      allow update, delete: if false;
+    }
+
+    // Append-only audit trail.
+    match /adminLog/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.by == me();
+      allow update, delete: if false;
+    }
+
+    // Stats and health, written only by the GitHub Actions jobs.
+    match /admin/{doc=**} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
   }
 }

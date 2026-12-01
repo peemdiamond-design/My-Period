@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Logo } from './ui/Logo';
 import { ToastProvider } from './ui/Toast';
@@ -21,6 +21,11 @@ import { HomePage } from './features/home/HomePage';
 import { MePage } from './features/me/MePage';
 import { PrivacyPage } from './features/privacy/PrivacyPage';
 import { TimetablePage } from './features/timetable/TimetablePage';
+import { AppStatus } from './features/admin/AppStatus';
+import { pingLastSeen } from './features/admin/lastSeen';
+
+// Admin code stays out of everyone else's bundle.
+const AdminPage = lazy(() => import('./features/admin/AdminPage'));
 
 function Splash() {
   return <div className="grid min-h-dvh place-items-center"><Logo size={72} /></div>;
@@ -41,6 +46,7 @@ function ThemeFromProfile() {
 function Gate() {
   const { user, loading } = useAuth();
   const { pathname } = useLocation();
+  useEffect(() => { if (user) void pingLastSeen(user.uid); }, [user]);
   if (loading) return <Splash />;
   if (!user) {
     if (pathname === '/privacy') return <main className="mx-auto grid max-w-lg gap-4 px-4 py-6"><PrivacyPage back="/" /></main>;
@@ -67,6 +73,7 @@ function Gate() {
                 <Route path="cycle/stats" element={<StatsPage />} />
                 <Route path="pair" element={<PairPage />} />
                 <Route path="privacy" element={<PrivacyPage />} />
+                <Route path="admin/*" element={<Suspense fallback={<Splash />}><AdminPage /></Suspense>} />
                 <Route path="join/:code" element={<PairPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
@@ -82,7 +89,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Gate />
+        <AppStatus>
+          <Gate />
+        </AppStatus>
       </AuthProvider>
     </BrowserRouter>
   );
