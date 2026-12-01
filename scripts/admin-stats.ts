@@ -78,14 +78,18 @@ async function usage(now: number): Promise<{ usage: Usage | null; error: string 
         'aggregation.alignmentPeriod': `${secs}s`, 'aggregation.perSeriesAligner': 'ALIGN_SUM', 'aggregation.crossSeriesReducer': 'REDUCE_SUM',
       });
       const r = await fetch(`https://monitoring.googleapis.com/v3/projects/${PROJECT_ID}/timeSeries?${q}`, { headers: { Authorization: `Bearer ${token}` } });
-      if (!r.ok) throw new Error(r.status === 403 ? 'ยังไม่ได้ให้สิทธิ์ roles/monitoring.viewer' : `Monitoring ${r.status}`);
+      if (!r.ok) {
+        // Stored in admin/health only (admin-only), never printed to the public Actions log.
+        const err = ((await r.json().catch(() => ({}))) as { error?: { status?: string; message?: string } }).error;
+        throw new Error(`Monitoring ${r.status} ${err?.status ?? ''}: ${(err?.message ?? '').slice(0, 160)}`.trim());
+      }
       const j = (await r.json()) as { timeSeries?: { points?: { value: { int64Value?: string } }[] }[] };
       return (j.timeSeries ?? []).flatMap((t) => t.points ?? []).reduce((n, p) => n + Number(p.value.int64Value ?? 0), 0);
     };
     const [reads, writes, deletes] = await Promise.all([sum('read_count'), sum('write_count'), sum('delete_count')]);
     return { usage: { reads, writes, deletes }, error: null };
   } catch (e) {
-    return { usage: null, error: String((e as Error).message ?? e).slice(0, 120) };
+    return { usage: null, error: String((e as Error).message ?? e).slice(0, 200) };
   }
 }
 
