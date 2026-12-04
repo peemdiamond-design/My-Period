@@ -166,6 +166,19 @@ test('couple: each member edits only their own name and photo', async () => {
   await assertSucceeds(updateDoc(doc(as('A'), 'couples/c1'), { 'names.A': 'ชื่อใหม่', 'photos.A': null }));
 });
 
+test('couple: each member sets only their own mood, with valid values', async () => {
+  const ok = { m: 'love', e: '🥰', note: 'คิดถึงนะ', at: Date.now() };
+  await assertSucceeds(updateDoc(doc(as('A'), 'couples/c1'), { 'moods.A': ok, moodAt: Date.now() }));
+  await assertSucceeds(updateDoc(doc(as('B'), 'couples/c1'), { 'moods.B': { ...ok, m: 'sleepy', e: '😴', note: '' }, moodAt: Date.now() }));
+  await assertFails(updateDoc(doc(as('A'), 'couples/c1'), { 'moods.B': ok }));
+  await assertFails(updateDoc(doc(as('A'), 'couples/c1'), { 'moods.A': { ...ok, m: 'angry-face' } }));
+  await assertFails(updateDoc(doc(as('A'), 'couples/c1'), { 'moods.A': { ...ok, note: 'x'.repeat(81) } }));
+  await assertFails(updateDoc(doc(as('A'), 'couples/c1'), { 'moods.A': { ...ok, extra: 1 } }));
+  await assertFails(updateDoc(doc(as('A'), 'couples/c1'), { moodAt: 'now' }));
+  await assertFails(updateDoc(doc(as('C'), 'couples/c1'), { 'moods.C': ok }));
+  await assertFails(updateDoc(doc(as('A'), 'couples/ended'), { 'moods.A': ok }));
+});
+
 test('agreement accept may carry updatedAt', async () => {
   await assertSucceeds(updateDoc(doc(as('B'), 'couples/c1/agreements/g1'), { acceptedBy: ['A', 'B'], status: 'active', updatedAt: Date.now() }));
 });

@@ -10,7 +10,7 @@ import { getMessaging } from 'firebase-admin/messaging';
 import { computeModel, type Entries } from '../src/features/cycle/model';
 import { addDaysKey, keyOf } from '../src/lib/dates';
 import {
-  agreementNote, apptNote, complaintNote, cycleNote, DEFAULT_PREFS, examNote, render, thanksNote, wants,
+  agreementNote, apptNote, complaintNote, cycleNote, DEFAULT_PREFS, examNote, moodNotes, render, thanksNote, wants,
   type CoupleInfo, type Note, type Prefs,
 } from '../src/features/notify/events';
 
@@ -47,16 +47,21 @@ async function main() {
   const notes: Note[] = [];
   const add = (n: Note | null) => { if (n) notes.push(n); };
 
-  const [appts, complaints, agreements, thanks] = await Promise.all([
+  const [appts, complaints, agreements, thanks, moodCouples] = await Promise.all([
     db.collectionGroup('appointments').where('updatedAt', '>', since).where('updatedAt', '<=', now).get(),
     db.collectionGroup('complaints').where('deliverAt', '>', Timestamp.fromMillis(since)).where('deliverAt', '<=', Timestamp.fromMillis(now)).get(),
     db.collectionGroup('agreements').where('updatedAt', '>', since).where('updatedAt', '<=', now).get(),
     db.collectionGroup('thanks').where('createdAt', '>', since).where('createdAt', '<=', now).get(),
+    db.collection('couples').where('moodAt', '>', since).where('moodAt', '<=', now).get(),
   ]);
   for (const d of appts.docs) { const c = await coupleOf(d); if (c) add(apptNote({ id: d.id, ...(d.data() as Record<string, unknown>) } as never, c)); }
   for (const d of complaints.docs) { const c = await coupleOf(d); if (c) add(complaintNote(d.data() as never, c)); }
   for (const d of agreements.docs) { const c = await coupleOf(d); if (c) add(agreementNote(d.data() as never, c)); }
   for (const d of thanks.docs) { const c = await coupleOf(d); if (c) add(thanksNote(d.data() as never, c)); }
+  for (const d of moodCouples.docs) {
+    const x = d.data();
+    for (const n of moodNotes({ id: d.id, members: x.members ?? [], names: x.names ?? {}, status: x.status, moods: x.moods }, since, now)) add(n);
+  }
 
   // Daily cycle reminder, once per user per Bangkok day, after REMINDER_HOUR.
   const bkk = bangkok(now);
