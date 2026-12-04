@@ -39,6 +39,14 @@ service cloud.firestore {
             && getAfter(/databases/$(database)/documents/couples/$(code)).data.members[1] == me()));
     }
 
+    function validMood(x) {
+      return x is map && x.keys().hasOnly(['m', 'e', 'note', 'at'])
+        && x.m in ['happy', 'love', 'miss', 'hug', 'excited', 'hungry', 'sleepy', 'tired', 'stressed', 'sulky', 'sad', 'busy']
+        && x.e is string && x.e.size() <= 16
+        && x.note is string && x.note.size() <= 80
+        && x.at is int;
+    }
+
     match /couples/{cid} {
       allow read: if signedIn() && me() in resource.data.members;
 
@@ -58,10 +66,15 @@ service cloud.firestore {
         && resource.data.status == 'active'
         && request.resource.data.members == resource.data.members
         && request.resource.data.status in ['active', 'ended']
-        && changedOnly(['names', 'photos', 'since', 'status', 'endedBy', 'endedAt'])
+        && changedOnly(['names', 'photos', 'since', 'status', 'endedBy', 'endedAt', 'moods', 'moodAt'])
         // Each member edits only their own name and photo.
         && (!('names' in changed()) || request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([me()]))
-        && (!('photos' in changed()) || request.resource.data.photos.diff(resource.data.photos).affectedKeys().hasOnly([me()]));
+        && (!('photos' in changed()) || request.resource.data.photos.diff(resource.data.photos).affectedKeys().hasOnly([me()]))
+        // Mood emoji: each member sets only their own entry.
+        && (!('moods' in changed()) || (
+              request.resource.data.moods.diff(resource.data.get('moods', {})).affectedKeys().hasOnly([me()])
+              && validMood(request.resource.data.moods[me()])))
+        && (!('moodAt' in changed()) || request.resource.data.moodAt is int);
 
       allow delete: if false;
 

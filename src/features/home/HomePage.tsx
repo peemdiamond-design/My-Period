@@ -22,6 +22,7 @@ import { needsMyAction } from '../us/complaints';
 import { useAgreements, useComplaints, useThanks } from '../us/usRepo';
 import { Button, Card, cx, Pill, RowLink, Section } from '../../ui/primitives';
 import { TogetherCard } from './TogetherCard';
+import { MoodCard } from '../mood/MoodCard';
 
 function Avatar({ name, photo, tone }: { name: string; photo?: string | null; tone: 'me' | 'her' }) {
   return photo
@@ -82,6 +83,8 @@ export function HomePage() {
       {couple && partnerId && (
         <TogetherCard since={couple.since} me={{ name: profile.nickname, photo: profile.photoURL }} partner={{ name: partnerName, photo: couple.photos[partnerId] }} />
       )}
+
+      {couple && partnerId && <MoodCard />}
 
       {anyNeeds && (
         <Section title="รอคุณอยู่">

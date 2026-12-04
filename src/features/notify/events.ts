@@ -7,10 +7,11 @@
  */
 import { shortThai } from '../../lib/dates';
 import type { CycleModel } from '../cycle/model';
+import { readEntry } from '../mood/moods';
 
-export type Kind = 'appts' | 'us' | 'cycle';
-export type Prefs = { appts: boolean; us: boolean; cycle: boolean; details: boolean };
-export const DEFAULT_PREFS: Prefs = { appts: true, us: true, cycle: false, details: false };
+export type Kind = 'appts' | 'us' | 'cycle' | 'mood';
+export type Prefs = { appts: boolean; us: boolean; cycle: boolean; mood: boolean; details: boolean };
+export const DEFAULT_PREFS: Prefs = { appts: true, us: true, cycle: false, mood: true, details: false };
 
 export type CoupleInfo = { id: string; members: string[]; names: Record<string, string>; status: string };
 export type Note = { to: string; kind: Kind; title: string; url: string; tag: string; detail?: string };
@@ -84,4 +85,25 @@ export function wants(n: Note, p: Prefs): boolean {
 export function examNote(item: { owner: string; title: string; private: boolean; examId?: string; date: string }, tomorrowKey: string): Note | null {
   if (!item.examId || item.date !== tomorrowKey) return null;
   return { to: item.owner, kind: 'appts', url: '/calendar', tag: `exam-${item.examId}`, title: 'พรุ่งนี้มีสอบ', ...(!item.private && item.title ? { detail: item.title } : {}) };
+}
+
+/**
+ * Partner changed their mood emoji since the last run. One note per changed member, to the other one.
+ * The tag is per author, so a newer mood replaces the older one on the lock screen.
+ */
+export function moodNotes(c: CoupleInfo & { moods?: Record<string, unknown> }, since: number, now: number): Note[] {
+  if (!live(c)) return [];
+  const out: Note[] = [];
+  for (const from of c.members) {
+    const e = readEntry(c.moods?.[from]);
+    if (!e || e.at <= since || e.at > now) continue;
+    const to = other(c, from);
+    if (!to) continue;
+    out.push({
+      to, kind: 'mood', url: '/', tag: `mood-${from}`,
+      title: `${nameOf(c, from)}รู้สึก${e.def.th} ${e.e}`,
+      ...(e.note ? { detail: e.note } : {}),
+    });
+  }
+  return out;
 }

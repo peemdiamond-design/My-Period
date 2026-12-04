@@ -2,6 +2,7 @@ import { collection, doc, getDoc, onSnapshot, query, serverTimestamp, Timestamp,
 import { db } from '../../lib/firebase';
 import { checkInvite, generateCode, INVITE_TTL_MS } from './inviteCode';
 import { pickActiveCouple } from './pickCouple';
+import type { MoodEntry } from '../mood/moods';
 
 export type Couple = {
   id: string;
@@ -10,6 +11,8 @@ export type Couple = {
   photos: Record<string, string | null>;
   since: string | null;
   status: 'active' | 'ended';
+  /** Mood emoji per member (moods.{uid}); raw, read it with readEntry(). */
+  moods?: Record<string, unknown>;
 };
 
 type InviteDoc = { from: string; name: string; photo: string | null; expiresAt: Timestamp };
@@ -85,6 +88,11 @@ export const coupleRepo = {
 
   setSince(coupleId: string, key: string | null) {
     return updateDoc(doc(db, 'couples', coupleId), { since: key });
+  },
+
+  /** Sets my mood; moodAt lets the notifier find couples whose mood changed since its last run. */
+  setMyMood(coupleId: string, uid: string, entry: MoodEntry) {
+    return updateDoc(doc(db, 'couples', coupleId), { [`moods.${uid}`]: entry, moodAt: entry.at });
   },
 
   /** Keeps my name/photo on the couple doc current. */
