@@ -85,3 +85,16 @@ export function examNote(item: { owner: string; title: string; private: boolean;
   if (!item.examId || item.date !== tomorrowKey) return null;
   return { to: item.owner, kind: 'appts', url: '/calendar', tag: `exam-${item.examId}`, title: 'พรุ่งนี้มีสอบ', ...(!item.private && item.title ? { detail: item.title } : {}) };
 }
+
+/** Devices refresh their token's `at` once a day on app open (syncPush). Older ones are leftovers. */
+export const TOKEN_MAX_AGE_MS = 60 * 24 * 3600_000;
+
+/** Splits a user's stored tokens into ones to send to and ones to delete (not refreshed in 60 days). */
+export function splitTokens(tokens: Record<string, { at?: unknown }>, now: number): { live: string[]; stale: string[] } {
+  const live: string[] = [], stale: string[] = [];
+  for (const [t, v] of Object.entries(tokens)) {
+    const at = typeof v?.at === 'number' ? v.at : 0;
+    (now - at > TOKEN_MAX_AGE_MS ? stale : live).push(t);
+  }
+  return { live, stale };
+}

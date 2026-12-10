@@ -18,22 +18,41 @@ export type Thanks = { id: string; author: string; text: string; createdAt: numb
 export const usRepo = {
   /**
    * My own complaints (any time) + everything already delivered. The delivered query is time-bound
-   * (rules only allow deliverAt <= request.time), so callers re-subscribe periodically. If the device
-   * clock runs fast and the query is rejected, retry once with a wider margin.
+   * (rules only allow deliverAt <= request.time), so it can't see complaints that deliver later.
+   * Instead of re-subscribing (which re-reads every delivered complaint), `poll()` asks only for
+   * complaints delivered since the listener's bound — an empty answer costs one read — and
+   * re-subscribes only when something new has been delivered. If the device clock runs fast and a
+   * query is rejected, retry with a wider margin.
    */
   watchComplaints(cid: string, me: string, cb: (list: Complaint[]) => void, marginMs = 5000) {
     let mine: Complaint[] = [], delivered: Complaint[] = [];
+    let margin = marginMs, bound = 0, stopped = false, checking = false;
     let u2: (() => void) | undefined;
     const emit = () => cb(mergeComplaints(mine, delivered));
+    const widen = () => { if (margin >= 120_000) return false; margin = 120_000; return true; };
     const u1 = onSnapshot(query(sub(cid, 'complaints'), where('author', '==', me)), (s) => { mine = s.docs.map((d) => fromComplaint(d.id, d.data() as ComplaintDoc)); emit(); },
       (e) => console.warn('own complaints listener failed', e));
-    const listenDelivered = (margin: number) => {
-      u2 = onSnapshot(query(sub(cid, 'complaints'), where('deliverAt', '<=', Timestamp.fromMillis(Date.now() - margin))),
+    const listenDelivered = () => {
+      u2?.();
+      bound = Date.now() - margin;
+      u2 = onSnapshot(query(sub(cid, 'complaints'), where('deliverAt', '<=', Timestamp.fromMillis(bound))),
         (s) => { delivered = s.docs.map((d) => fromComplaint(d.id, d.data() as ComplaintDoc)); emit(); },
-        (e) => { console.warn('delivered complaints listener failed', e); if (margin < 120_000) listenDelivered(120_000); });
+        (e) => { console.warn('delivered complaints listener failed', e); if (!stopped && widen()) listenDelivered(); });
     };
-    listenDelivered(marginMs);
-    return () => { u1(); u2?.(); };
+    listenDelivered();
+    const poll = async () => {
+      if (stopped || checking) return;
+      checking = true;
+      try {
+        const s = await getDocs(query(sub(cid, 'complaints'),
+          where('deliverAt', '>', Timestamp.fromMillis(bound)), where('deliverAt', '<=', Timestamp.fromMillis(Date.now() - margin)), limit(1)));
+        if (!stopped && !s.empty) listenDelivered();
+      } catch (e) {
+        console.warn('complaint delivery check failed', e);
+        if (!stopped && widen()) listenDelivered();
+      } finally { checking = false; }
+    };
+    return { stop: () => { stopped = true; u1(); u2?.(); }, poll };
   },
   /** One-off read with the same two rule-provable queries (used by export). */
   async readComplaints(cid: string, me: string): Promise<Complaint[]> {
@@ -70,17 +89,43 @@ export const usRepo = {
   addThanks(cid: string, author: string, text: string) { return addDoc(sub(cid, 'thanks'), { author, text, createdAt: Date.now() }); },
 };
 
-/** Re-subscribes every 20 s so new and newly-delivered complaints show up for the partner. */
+/** One shared complaints watcher per couple+user, however many components use it. */
+type Shared = { key: string; list: Complaint[]; subs: Set<(l: Complaint[]) => void>; stop: () => void };
+let shared: Shared | null = null;
+const POLL_MS = 20_000;
+
+function joinComplaints(cid: string, uid: string, fn: (l: Complaint[]) => void): () => void {
+  const key = `${cid}/${uid}`;
+  if (shared?.key !== key) {
+    shared?.stop();
+    const s: Shared = { key, list: [], subs: new Set(), stop: () => undefined };
+    const w = usRepo.watchComplaints(cid, uid, (l) => { s.list = l; s.subs.forEach((f) => f(l)); });
+    // Check for newly delivered complaints every 20 s while the app is on screen, and right away on return.
+    const tick = () => { if (document.visibilityState !== 'hidden') void w.poll(); };
+    const t = window.setInterval(tick, POLL_MS);
+    document.addEventListener('visibilitychange', tick);
+    s.stop = () => { window.clearInterval(t); document.removeEventListener('visibilitychange', tick); w.stop(); };
+    shared = s;
+  }
+  const s = shared;
+  s.subs.add(fn);
+  fn(s.list);
+  return () => {
+    s.subs.delete(fn);
+    if (!s.subs.size && shared === s) { s.stop(); shared = null; }
+  };
+}
+
+/** New and newly-delivered complaints show up for the partner within ~20 s. */
 export function useComplaints(): Complaint[] {
   const { user } = useAuth();
   const { couple } = useCouple();
   const [list, setList] = useState<Complaint[]>([]);
-  const [tick, setTick] = useState(0);
-  useEffect(() => { const t = window.setInterval(() => setTick((n) => n + 1), 20_000); return () => window.clearInterval(t); }, []);
+  const cid = couple?.id, uid = user?.uid;
   useEffect(() => {
-    if (!couple || !user) { setList([]); return; }
-    return usRepo.watchComplaints(couple.id, user.uid, setList);
-  }, [couple, user, tick]);
+    if (!cid || !uid) { setList([]); return; }
+    return joinComplaints(cid, uid, setList);
+  }, [cid, uid]);
   return list;
 }
 

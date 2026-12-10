@@ -1,4 +1,4 @@
-import { agreementNote, apptNote, complaintNote, cycleNote, render, thanksNote, type CoupleInfo, type Prefs } from './events';
+import { agreementNote, apptNote, complaintNote, cycleNote, render, splitTokens, thanksNote, type CoupleInfo, type Prefs } from './events';
 import { computeModel, type Entries } from '../cycle/model';
 
 const couple: CoupleInfo = { id: 'c1', members: ['A', 'B'], names: { A: 'พีม', B: 'ดาร์ท' }, status: 'active' };
@@ -66,4 +66,12 @@ test('exam reminder goes to the owner the day before, without the course name if
   expect(render(priv, { appts: true, us: true, cycle: false, details: true }).body).toBe('เปิดแอปเพื่อดูรายละเอียด');
   expect(examNote({ ...item, examId: undefined }, '2027-03-03')).toBeNull();
   expect(examNote(item, '2027-03-04')).toBeNull();
+});
+
+test('tokens not refreshed in 60 days are stale; fresh ones are kept', () => {
+  const now = Date.UTC(2026, 11, 4);
+  const day = 24 * 3600_000;
+  const r = splitTokens({ fresh: { at: now - day }, edge: { at: now - 60 * day }, old: { at: now - 61 * day }, noAt: {} }, now);
+  expect(r.live.sort()).toEqual(['edge', 'fresh']);
+  expect(r.stale.sort()).toEqual(['noAt', 'old']);
 });
