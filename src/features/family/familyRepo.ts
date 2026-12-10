@@ -1,6 +1,6 @@
 import {
   addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, onSnapshot, orderBy, query, serverTimestamp,
-  Timestamp, updateDoc, where, writeBatch, type DocumentData,
+  getDocs, Timestamp, updateDoc, where, writeBatch, type DocumentData, type DocumentReference,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { db } from '../../lib/firebase';
@@ -13,6 +13,8 @@ import {
 } from './model';
 
 const famRef = (fid: string) => doc(db, 'families', fid);
+/** Every list inside a family; purge() empties all of them. */
+export const FAMILY_SUBS = ['fevents', 'fchores', 'fshopping', 'fpings', 'fdates', 'frules', 'fsuggestions', 'fthanks'] as const;
 const sub = (fid: string, name: string) => collection(db, 'families', fid, name);
 const ms = (v: unknown): number => (v instanceof Timestamp ? v.toMillis() : typeof v === 'number' ? v : 0);
 
@@ -64,26 +66,50 @@ export const familyRepo = {
     return inv.fid;
   },
 
-  /** Leaving as the last admin hands admin to the next member first; the last one out ends the family. */
-  async leave(f: Family, uid: string) {
+  /**
+   * Leaving. The last one out deletes the whole family (every list in it, then the family itself);
+   * if that fails, the family is just closed, which nobody can read or join. A last admin leaving
+   * others behind hands admin to the next member first.
+   */
+  async leave(f: Family, uid: string): Promise<'left' | 'deleted' | 'closed'> {
     const rest = f.members.filter((m) => m !== uid);
+    if (!rest.length) {
+      try { await familyRepo.purge(f.id); return 'deleted'; } catch (e) { console.warn('family purge failed', e); }
+    }
     if (rest.length && f.roles[uid] === 'admin' && !rest.some((m) => f.roles[m] === 'admin')) {
       const heir = rest.find((m) => f.roles[m] === 'member') ?? rest[0];
       await updateDoc(famRef(f.id), { [`roles.${heir}`]: 'admin' });
     }
     await updateDoc(famRef(f.id), {
       members: rest, [`roles.${uid}`]: deleteField(), [`names.${uid}`]: deleteField(), [`photos.${uid}`]: deleteField(),
-      [`moods.${uid}`]: deleteField(), [`presence.${uid}`]: deleteField(), ...(rest.length ? {} : { status: 'ended' }),
+      [`moods.${uid}`]: deleteField(), [`presence.${uid}`]: deleteField(), [`examShare.${uid}`]: deleteField(),
+      ...(rest.length ? {} : { status: 'ended' }),
     });
+    return rest.length ? 'left' : 'closed';
   },
+
+  /** Deletes everything in a family I'm the only member (and admin) of, then the family doc. */
+  async purge(fid: string) {
+    const refs: DocumentReference[] = [];
+    for (const name of FAMILY_SUBS) refs.push(...(await getDocs(sub(fid, name))).docs.map((d) => d.ref));
+    for (let i = 0; i < refs.length; i += 400) {
+      const b = writeBatch(db);
+      refs.slice(i, i + 400).forEach((r) => b.delete(r));
+      await b.commit();
+    }
+    await deleteDoc(famRef(fid));
+  },
+
   rename(fid: string, name: string) { return updateDoc(famRef(fid), { name: sanitizeName(name) }); },
   setRole(fid: string, uid: string, role: Role) { return updateDoc(famRef(fid), { [`roles.${uid}`]: role }); },
   removeMember(f: Family, uid: string) {
     return updateDoc(famRef(f.id), {
       members: f.members.filter((m) => m !== uid), [`roles.${uid}`]: deleteField(), [`names.${uid}`]: deleteField(),
       [`photos.${uid}`]: deleteField(), [`moods.${uid}`]: deleteField(), [`presence.${uid}`]: deleteField(),
+      [`examShare.${uid}`]: deleteField(),
     });
   },
+  setExamShare(fid: string, uid: string, on: boolean) { return updateDoc(famRef(fid), { [`examShare.${uid}`]: on }); },
   updateMyCard(fid: string, uid: string, name: string, photo: string | null) {
     return updateDoc(famRef(fid), { [`names.${uid}`]: name, [`photos.${uid}`]: photo });
   },

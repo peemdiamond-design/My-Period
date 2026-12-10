@@ -137,6 +137,13 @@ Differences from the plan above:
 - **Mood in families:** uses the existing "mood" switch, not a new one.
 - **Deferred:**
   - a child's exam sharing to the family (`shareExamsWithFamily`)
-  - per-family cycle sharing
+  - per-family cycle sharing (later dropped: the cycle stays couple-only)
   - the child join approval step. An admin already chooses the child role when making the invite, which is the approval.
 - **Known lag:** someone removed from a family can still read the remover's busy times until the remover's app next opens and rewrites `people/{uid}.viewers`. The same applies the other way round.
+
+## Follow-up (2026-12-10, second round)
+- **Last one out deletes the family.** The client deletes every `f*` subcollection and then the family doc. The rules allow this through `soleAdmin(fid)`: the only member is an admin. If deletion fails, the family is closed instead, as before.
+- **Exam sharing per family:** stored in `families/{fid}.examShare.{uid}` and changed only by its owner. Exams appear on the family's Home, and the notifier tells the family's admins the evening before.
+- **Cycle sharing stays couple-only.** The user decided this; it will not be added to families.
+- **Admin edits:** admins can no longer change other members' `names`, `photos`, `moods`, `presence` or `examShare`. They can only remove those keys when removing a member.
+- **Rename:** the app is now called **WeFlow** wherever users see a name. The domain and storage keys are unchanged.

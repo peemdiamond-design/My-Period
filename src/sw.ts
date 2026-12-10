@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-// FanFlow service worker: offline app shell + Web Push (FCM data messages). No Firebase SDK here.
+// WeFlow service worker: offline app shell + Web Push (FCM data messages). No Firebase SDK here.
 import { clientsClaim } from 'workbox-core';
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
@@ -22,7 +22,7 @@ self.addEventListener('push', (event) => {
   try { const j = event.data?.json(); d = (j?.data ?? j ?? {}) as Payload; } catch { /* non-JSON push */ }
   // Only same-app paths may be opened from a notification.
   const url = typeof d.url === 'string' && d.url.startsWith('/') && !d.url.startsWith('//') ? d.url : '/';
-  event.waitUntil(self.registration.showNotification(d.title || 'FanFlow', {
+  event.waitUntil(self.registration.showNotification(d.title || 'WeFlow', {
     body: d.body || 'มีอัปเดตใหม่',
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',

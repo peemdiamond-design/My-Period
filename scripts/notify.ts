@@ -1,11 +1,11 @@
 /**
- * FanFlow notification sender. Runs every ~10 minutes from GitHub Actions (.github/workflows/notify.yml).
+ * WeFlow notification sender. Runs every ~10 minutes from GitHub Actions (.github/workflows/notify.yml).
  * Spark plan has no Cloud Functions, so this polls for changes since the last run and sends FCM web pushes.
  *
  * Signs in keyless via Workload Identity Federation (see notify.yml). Never logs message text or tokens.
  */
 import { applicationDefault, cert, initializeApp } from 'firebase-admin/app';
-import { FieldValue, getFirestore, Timestamp, type DocumentSnapshot } from 'firebase-admin/firestore';
+import { FieldValue, getFirestore, Timestamp, type DocumentSnapshot, type QueryDocumentSnapshot } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
 import { computeModel, type Entries } from '../src/features/cycle/model';
 import { addDaysKey, keyOf } from '../src/lib/dates';
@@ -14,7 +14,7 @@ import {
   type CoupleInfo, type Note, type Prefs,
 } from '../src/features/notify/events';
 import {
-  choreAssignedNotes, choreMorningNotes, dateNotes, eventNotes, eventReminderNotes, familyMoodNotes, familyThanksNote,
+  familyExamNotes, choreAssignedNotes, choreMorningNotes, dateNotes, eventNotes, eventReminderNotes, familyMoodNotes, familyThanksNote,
   presenceNotes, ruleNotes, shopPingNotes, suggestionNotes, type FamInfo,
 } from '../src/features/family/notes';
 
@@ -92,7 +92,18 @@ async function main() {
   if (bkk.getUTCHours() >= REMINDER_HOUR && examDay !== bkkDay) {
     const tomorrow = addDaysKey(bkkDay, 1);
     const exams = await db.collectionGroup('busy').where('date', '==', tomorrow).get();
-    for (const d of exams.docs) add(examNote(d.data() as never, tomorrow));
+    const famsOf = new Map<string, QueryDocumentSnapshot[]>();
+    for (const d of exams.docs) {
+      const item = d.data() as { owner: string; title: string; private: boolean; examId?: string; date: string };
+      add(examNote(item as never, tomorrow));
+      // Families the student shares exams with: their admins get a heads-up.
+      if (!item.examId) continue;
+      if (!famsOf.has(item.owner)) famsOf.set(item.owner, (await db.collection('families').where('members', 'array-contains', item.owner).where('status', '==', 'active').get()).docs);
+      for (const fd of famsOf.get(item.owner)!) {
+        const x = fd.data();
+        for (const n of familyExamNotes(item, { id: fd.id, name: x.name ?? '', members: x.members ?? [], names: x.names ?? {}, status: x.status, roles: x.roles, examShare: x.examShare }, tomorrow)) add(n);
+      }
+    }
     examDay = bkkDay;
   }
 

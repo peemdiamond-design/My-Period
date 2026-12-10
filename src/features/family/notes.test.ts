@@ -1,4 +1,4 @@
-import { choreAssignedNotes, choreMorningNotes, dateNotes, eventNotes, eventReminderNotes, familyThanksNote, presenceNotes, ruleNotes, suggestionNotes, type FamInfo } from './notes';
+import { familyExamNotes, choreAssignedNotes, choreMorningNotes, dateNotes, eventNotes, eventReminderNotes, familyThanksNote, presenceNotes, ruleNotes, suggestionNotes, type FamInfo } from './notes';
 
 const f: FamInfo = { id: 'f1', name: 'บ้านเรา', members: ['P', 'M', 'K'], names: { P: 'พ่อ', M: 'แม่', K: 'น้อง' }, status: 'active' };
 const ev = { id: 'e1', title: 'กินข้าว', date: '2026-12-12', start: '18:00', by: 'M', rsvp: { M: 'yes', K: 'no' } as Record<string, string>, createdAt: 150 };
@@ -48,4 +48,15 @@ test('presence, dates, rules, suggestions and thanks', () => {
   expect(suggestionNotes({ author: 'K' }, f).map((x) => x.to)).toEqual(['P', 'M']);
   expect(familyThanksNote({ from: 'K', to: 'M', text: 'ขอบคุณ' }, f)?.to).toBe('M');
   expect(familyThanksNote({ from: 'K', to: 'X', text: 'x' }, f)).toBeNull();
+});
+
+test('exam the evening before goes to admins only, and only if the student shares exams with this family', () => {
+  const fam = { ...f, roles: { P: 'admin', M: 'admin', K: 'child' }, examShare: { K: true } };
+  const exam = { owner: 'K', title: 'สอบคณิต', private: false, examId: 'x1', date: '2026-12-11' };
+  const n = familyExamNotes(exam, fam, '2026-12-11');
+  expect(n.map((x) => x.to)).toEqual(['P', 'M']);
+  expect(n[0]).toMatchObject({ title: '[บ้านเรา] พรุ่งนี้น้องมีสอบ', detail: 'สอบคณิต' });
+  expect(familyExamNotes(exam, { ...fam, examShare: {} }, '2026-12-11')).toEqual([]);
+  expect(familyExamNotes({ ...exam, private: true }, fam, '2026-12-11')[0].detail).toBeUndefined();
+  expect(familyExamNotes({ ...exam, examId: undefined }, fam, '2026-12-11')).toEqual([]);
 });

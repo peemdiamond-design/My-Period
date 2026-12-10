@@ -72,7 +72,7 @@ export function thanksNote(t: { author: string; text: string }, c: CoupleInfo): 
 export function cycleNote(uid: string, model: CycleModel, loggedToday = false): Note | null {
   if (loggedToday || model.daysUntil == null || !model.lastPeriod) return null;
   if (model.daysUntil !== 2 && model.daysUntil !== 0) return null;
-  return { to: uid, kind: 'cycle', url: '/cycle', tag: 'cycle', title: 'FanFlow' };
+  return { to: uid, kind: 'cycle', url: '/cycle', tag: 'cycle', title: 'WeFlow' };
 }
 
 /** Final visible text for a recipient's preferences. */

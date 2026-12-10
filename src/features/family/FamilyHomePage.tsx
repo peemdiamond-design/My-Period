@@ -8,10 +8,15 @@ import { agoTh, readEntry } from '../mood/moods';
 import { Card, cx, HeroCard, Pill, RowLink, Section } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
 import { familyRepo, useChores, useFamilyEvents, useImportantDates } from './familyRepo';
+import { useBusy } from '../calendar/busyRepo';
+import { addDaysKey } from '../../lib/dates';
+import { upcomingExams } from './model';
 import { FamilyGate } from './FamilyGate';
 import { ModeBar } from './ModeBar';
 import { choreFor, DATE_KIND_TH, isDone, nextOccurrence, RSVP_TH, rsvpCount } from './model';
 import type { FamilyPageCtx } from './useFamilyPage';
+
+const NONE: string[] = [];
 
 export function FamilyHomePage() {
   return <FamilyGate>{(ctx) => <Home ctx={ctx} />}</FamilyGate>;
@@ -31,6 +36,9 @@ function Home({ ctx }: { ctx: FamilyPageCtx }) {
   const myChores = chores.filter((c) => choreFor(c, tk).includes(uid));
   const soon = dates.map((d) => ({ d, n: nextOccurrence(d, tk) })).filter((x) => x.n.days <= 30).sort((a, b) => a.n.days - b.n.days).slice(0, 3);
   const myPresence = f.presence?.[uid]?.s;
+  const sharers = f.members.filter((m) => f.examShare?.[m]);
+  const busy = useBusy(sharers.length ? sharers : NONE);
+  const exams = upcomingExams(busy, sharers, tk, addDaysKey(tk, 14));
 
   const setPresence = async (s: 'home' | 'out') => {
     try { await familyRepo.setPresence(f.id, uid, s); toast(s === 'home' ? 'บอกทุกคนแล้วว่าถึงบ้าน 🏠' : 'บอกทุกคนแล้วว่าออกจากบ้าน 👋'); }
@@ -96,6 +104,19 @@ function Home({ ctx }: { ctx: FamilyPageCtx }) {
           )) : <p className="text-sm text-muted">วันนี้ไม่มีงานของคุณ 🎉</p>}
         </Card>
       </Section>
+
+      {exams.length > 0 && (
+        <Section title="สอบที่ใกล้ถึง">
+          <Card className="grid gap-2">
+            {exams.map((e) => (
+              <div key={e.id + e.date} className="flex items-center justify-between gap-2 text-sm">
+                <span className="min-w-0 truncate">📝 <b>{nameOf(e.owner)}</b> {e.title || 'สอบ'}{e.start ? ` · ${e.start}` : ''}</span>
+                <Pill tone={e.date <= addDaysKey(tk, 1) ? 'accent' : 'muted'}>{e.date === tk ? 'วันนี้' : e.date === addDaysKey(tk, 1) ? 'พรุ่งนี้' : shortThai(e.date)}</Pill>
+              </div>
+            ))}
+          </Card>
+        </Section>
+      )}
 
       {soon.length > 0 && (
         <Section title="วันสำคัญที่ใกล้ถึง">

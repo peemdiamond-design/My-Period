@@ -1,6 +1,6 @@
 /** Family mode (บ้านเรา): pure rules shared by the app and the notifier. No Firebase here. */
 import { addDaysKey, toMinutes } from '../../lib/dates';
-import type { Occurrence } from '../calendar/recurrence';
+import type { BusyItem, Occurrence } from '../calendar/recurrence';
 
 export type Role = 'admin' | 'member' | 'child';
 export const ROLE_TH: Record<Role, string> = { admin: 'ผู้ดูแลบ้าน', member: 'สมาชิก', child: 'เด็ก' };
@@ -19,6 +19,8 @@ export type Family = {
   status: 'active' | 'ended';
   moods?: Record<string, unknown>;
   presence?: Record<string, { s: 'home' | 'out'; at: number }>;
+  /** Members who let this family see their exams (and notify admins the evening before). */
+  examShare?: Record<string, boolean>;
   createdBy: string;
 };
 
@@ -117,3 +119,10 @@ export function familySlots(occ: Occurrence[], members: string[], fromKey: strin
 }
 
 export const sanitizeName = (s: string) => [...s.trim()].slice(0, NAME_MAX).join('');
+
+/** Exams (timetable items with examId) of members who share them, between two days, soonest first. */
+export function upcomingExams(items: BusyItem[], sharers: string[], fromKey: string, toKey: string): BusyItem[] {
+  return items
+    .filter((i) => i.examId && sharers.includes(i.owner) && i.date >= fromKey && i.date <= toKey)
+    .sort((a, b) => (a.date + (a.start ?? '')).localeCompare(b.date + (b.start ?? '')));
+}

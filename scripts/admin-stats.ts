@@ -74,7 +74,7 @@ async function alertAdmins(alerts: string[]) {
   for (const uid of await adminUids()) {
     const tokens = Object.keys((await db.doc(`users/${uid}/private/push`).get()).data()?.tokens ?? {});
     if (!tokens.length) continue;
-    await messaging.sendEachForMulticast({ tokens, data: { title: 'FanFlow แอดมิน: ต้องดู', body: text, url: '/admin', tag: 'admin-alert' }, webpush: { headers: { Urgency: 'high', TTL: '86400' } } });
+    await messaging.sendEachForMulticast({ tokens, data: { title: 'WeFlow แอดมิน: ต้องดู', body: text, url: '/admin', tag: 'admin-alert' }, webpush: { headers: { Urgency: 'high', TTL: '86400' } } });
   }
 }
 

@@ -143,7 +143,7 @@ async function main() {
     let ok = 0;
     for (const e of emails) {
       try { const r = await setAdmin(e, true); await log(`github:${process.env.GITHUB_ACTOR ?? 'cli'}`, 'grantAdmin', { uid: r.uid }); ok++; }
-      catch { /* unknown email: they must sign in to FanFlow once first */ }
+      catch { /* unknown email: they must sign in to WeFlow once first */ }
     }
     console.log(`bootstrap: ${ok}/${emails.length} granted`);
     return;

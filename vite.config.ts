@@ -16,9 +16,9 @@ export default defineConfig({
       injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
       includeAssets: ['icons/logo.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'FanFlow',
-        short_name: 'FanFlow',
-        description: 'แอปของคู่รัก — รู้ว่าแฟนว่างเมื่อไร นัดง่าย เคลียร์ใจกันได้',
+        name: 'WeFlow',
+        short_name: 'WeFlow',
+        description: 'แอปของคู่รักและครอบครัว — รู้ว่าใครว่างเมื่อไร นัดง่าย แบ่งงานบ้าน',
         lang: 'th',
         start_url: '/',
         scope: '/',

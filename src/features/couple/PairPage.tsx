@@ -53,7 +53,7 @@ export function PairPage() {
   async function share() {
     if (!invite) return;
     const url = joinUrl(invite.code);
-    if (navigator.share) { try { await navigator.share({ title: 'FanFlow', text: `มาจับคู่กันใน FanFlow โค้ด ${formatCode(invite.code)}`, url }); } catch { /* cancelled */ } }
+    if (navigator.share) { try { await navigator.share({ title: 'WeFlow', text: `มาจับคู่กันใน WeFlow โค้ด ${formatCode(invite.code)}`, url }); } catch { /* cancelled */ } }
     else { await navigator.clipboard.writeText(url).catch(() => {}); toast('คัดลอกลิงก์แล้ว'); }
   }
 
