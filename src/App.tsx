@@ -24,6 +24,7 @@ import { TimetablePage } from './features/timetable/TimetablePage';
 import { AppStatus } from './features/admin/AppStatus';
 import { pingLastSeen } from './features/admin/lastSeen';
 import { syncPush } from './features/notify/push';
+import { PeopleSync } from './features/calendar/PeopleSync';
 
 // Admin code stays out of everyone else's bundle.
 const AdminPage = lazy(() => import('./features/admin/AdminPage'));
@@ -59,6 +60,7 @@ function Gate() {
         <CycleProvider>
           <CoupleProvider>
             <ThemeFromProfile />
+            <PeopleSync />
             <CycleShareSync />
             <CycleOnboarding />
             <Routes>

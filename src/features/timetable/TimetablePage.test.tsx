@@ -51,11 +51,11 @@ test('a class that ends before it starts is refused', () => {
   expect(save).not.toHaveBeenCalled();
 });
 
-test('without a partner the timetable still works but cannot sync yet', () => {
+test('without a partner the timetable can still sync to my own calendar', () => {
   couple = null;
   renderPage();
-  const btn = screen.getByRole('button', { name: 'จับคู่ก่อนถึงจะลงปฏิทินได้' }) as HTMLButtonElement;
-  expect(btn.disabled).toBe(true);
+  const btn = screen.getByRole('button', { name: 'ลงปฏิทินทั้งเทอม' }) as HTMLButtonElement;
+  expect(btn.disabled).toBe(false);
 });
 
 test('sync shows what will change before applying', () => {
