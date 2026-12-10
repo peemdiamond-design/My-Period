@@ -147,3 +147,12 @@ Differences from the plan above:
 - **Cycle sharing stays couple-only.** The user decided this; it will not be added to families.
 - **Admin edits:** admins can no longer change other members' `names`, `photos`, `moods`, `presence` or `examShare`. They can only remove those keys when removing a member.
 - **Rename:** the app is now called **WeFlow** wherever users see a name. The domain and storage keys are unchanged.
+
+## Pantry (ของในบ้าน), 2026-12-11
+- **Data:** `families/{fid}/fpantry/{id}` = `{name, qty, unit, place, expiry?, low, by, updatedBy, createdAt, updatedAt}`. `place` is one of fridge, freezer, pantry, bath or other.
+- **Where it lives:** a second tab, "ของในบ้าน", on the shopping page (`?tab=pantry`). The bottom nav stays at 5 tabs.
+- **Who can do what:** everyone in the family can read, add and press −/+. Children can change only the quantity. Adults can edit details and delete.
+- **Buying puts things away:** ticking an item bought on the shopping list opens a sheet, already filled from the item text ("นม 2 กล่อง") and the presets. Saving tops up the matching item; the earliest expiry among what is left is the one shown.
+- **Low stock:** when −1 takes an item to its low level or below, it is added to the shopping list, unless the list already has it.
+- **Morning notice (`fPantry`):** adults, not children, get one note listing what expires today or tomorrow, or expired up to 2 days ago.
+- **Family Home:** shows a card for items that are expiring or running low.

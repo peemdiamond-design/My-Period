@@ -12,12 +12,13 @@ export function HeroCard({ className, ...p }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cx('rounded-[22px] bg-hero p-4 text-hero-ink shadow-card', className)} {...p} />;
 }
 
-type Tone = 'accent' | 'ok' | 'warn' | 'muted';
+type Tone = 'accent' | 'ok' | 'warn' | 'muted' | 'danger';
 const toneCls: Record<Tone, string> = {
   accent: 'bg-pill-bg text-pill-ink',
   ok: 'bg-ok-bg text-ok',
   warn: 'bg-warn-bg text-warn',
   muted: 'bg-line text-muted',
+  danger: 'bg-danger-bg text-danger',
 };
 export function Pill({ tone = 'accent', className, ...p }: HTMLAttributes<HTMLSpanElement> & { tone?: Tone }) {
   return <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold', toneCls[tone], className)} {...p} />;

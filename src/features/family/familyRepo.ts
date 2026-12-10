@@ -1,6 +1,6 @@
 import {
   addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, onSnapshot, orderBy, query, serverTimestamp,
-  getDocs, Timestamp, updateDoc, where, writeBatch, type DocumentData, type DocumentReference,
+  getDocs, increment, Timestamp, updateDoc, where, writeBatch, type DocumentData, type DocumentReference,
 } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { db } from '../../lib/firebase';
@@ -11,10 +11,11 @@ import {
   type Chore, type DateKind, type Family, type FamilyEvent, type FamilyThanks, type HouseRule, type ImportantDate,
   type Role, type Rotate, type Rsvp, type ShopItem, type Suggestion,
 } from './model';
+import { MAX_QTY, NAME_MAX, onList, PLACES, restock, sameName, UNIT_MAX, type PantryItem, type Place } from './pantry';
 
 const famRef = (fid: string) => doc(db, 'families', fid);
 /** Every list inside a family; purge() empties all of them. */
-export const FAMILY_SUBS = ['fevents', 'fchores', 'fshopping', 'fpings', 'fdates', 'frules', 'fsuggestions', 'fthanks'] as const;
+export const FAMILY_SUBS = ['fevents', 'fchores', 'fshopping', 'fpings', 'fdates', 'frules', 'fsuggestions', 'fthanks', 'fpantry'] as const;
 const sub = (fid: string, name: string) => collection(db, 'families', fid, name);
 const ms = (v: unknown): number => (v instanceof Timestamp ? v.toMillis() : typeof v === 'number' ? v : 0);
 
@@ -149,6 +150,33 @@ export const familyRepo = {
     return updateDoc(doc(sub(fid, 'fshopping'), id), done ? { done, doneBy: uid, doneAt: serverTimestamp() } : { done, doneBy: deleteField(), doneAt: deleteField() });
   },
   removeShop(fid: string, id: string) { return deleteDoc(doc(sub(fid, 'fshopping'), id)); },
+  // ---- pantry (ของในบ้าน) ----
+  addPantry(fid: string, uid: string, x: PantryDraft) {
+    return addDoc(sub(fid, 'fpantry'), { ...cleanPantry(x), by: uid, updatedBy: uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  },
+  editPantry(fid: string, id: string, uid: string, x: PantryDraft) {
+    return updateDoc(doc(sub(fid, 'fpantry'), id), { ...cleanPantry(x), ...(x.expiry ? {} : { expiry: deleteField() }), updatedBy: uid, updatedAt: serverTimestamp() });
+  },
+  /** −1 / +1. Uses increment so two people tapping at once both count. */
+  bumpPantry(fid: string, item: PantryItem, uid: string, delta: number) {
+    const next = Math.max(0, Math.min(MAX_QTY, item.qty + delta));
+    if (next === item.qty) return Promise.resolve();
+    return updateDoc(doc(sub(fid, 'fpantry'), item.id), { qty: delta < 0 && next === 0 ? 0 : increment(next - item.qty), updatedBy: uid, updatedAt: serverTimestamp() });
+  },
+  removePantry(fid: string, id: string) { return deleteDoc(doc(sub(fid, 'fpantry'), id)); },
+  /** Bought something: add it to the house, or top up the matching item (earliest expiry wins). */
+  async stockUp(fid: string, uid: string, pantry: PantryItem[], x: PantryDraft) {
+    const cur = pantry.find((p) => sameName(p.name, x.name));
+    if (!cur) return familyRepo.addPantry(fid, uid, x);
+    const r = restock(cur, x.qty, x.expiry);
+    return updateDoc(doc(sub(fid, 'fpantry'), cur.id), { qty: r.qty, ...(r.expiry ? { expiry: r.expiry } : { expiry: deleteField() }), updatedBy: uid, updatedAt: serverTimestamp() });
+  },
+  /** Low stock → onto the shopping list, unless it's already there. Returns whether it was added. */
+  async addToListIfMissing(fid: string, uid: string, name: string, open: ShopItem[]) {
+    if (onList(name, open)) return false;
+    await familyRepo.addShop(fid, uid, name);
+    return true;
+  },
   pingShop(fid: string, uid: string) { return addDoc(sub(fid, 'fpings'), { kind: 'shop', by: uid, createdAt: serverTimestamp() }); },
 
   // ---- dates ----
@@ -194,6 +222,14 @@ function useSub<T>(fid: string | undefined, name: string, map: (id: string, d: D
 
 export const useFamilyEvents = (fid?: string) => useSub<FamilyEvent>(fid, 'fevents', (id, d) => ({ id, title: d.title, date: d.date, start: d.start, end: d.end, place: d.place || undefined, by: d.by, rsvp: d.rsvp ?? {}, createdAt: ms(d.createdAt), updatedAt: ms(d.updatedAt) }));
 export const useChores = (fid?: string) => useSub<Chore>(fid, 'fchores', (id, d) => ({ id, title: d.title, assignees: d.assignees ?? [], rotate: d.rotate ?? 'none', startKey: d.startKey, doneLog: d.doneLog ?? {}, by: d.by, updatedAt: ms(d.updatedAt) }));
+export type PantryDraft = { name: string; qty: number; unit: string; place: Place; expiry?: string; low: number };
+function cleanPantry(x: PantryDraft) {
+  return {
+    name: x.name.trim().slice(0, NAME_MAX), qty: Math.max(0, Math.min(MAX_QTY, Math.round(x.qty))), unit: x.unit.trim().slice(0, UNIT_MAX),
+    place: PLACES.includes(x.place) ? x.place : 'other', low: Math.max(0, Math.min(999, Math.round(x.low))), ...(x.expiry ? { expiry: x.expiry } : {}),
+  };
+}
+export const usePantry = (fid?: string) => useSub<PantryItem>(fid, 'fpantry', (id, d) => ({ id, name: d.name, qty: d.qty ?? 0, unit: d.unit ?? '', place: d.place ?? 'other', expiry: d.expiry || undefined, low: d.low ?? 0, by: d.by, updatedBy: d.updatedBy, updatedAt: ms(d.updatedAt) }));
 export const useShopping = (fid?: string) => useSub<ShopItem>(fid, 'fshopping', (id, d) => ({ id, text: d.text, by: d.by, done: !!d.done, doneBy: d.doneBy, createdAt: ms(d.createdAt) }));
 export const useImportantDates = (fid?: string) => useSub<ImportantDate>(fid, 'fdates', (id, d) => ({ id, title: d.title, monthDay: d.monthDay, year: d.year, kind: d.kind, by: d.by }));
 export const useHouseRules = (fid?: string) => useSub<HouseRule>(fid, 'frules', (id, d) => ({ id, text: d.text, by: d.by, votes: d.votes ?? [], status: d.status, updatedAt: ms(d.updatedAt) }));

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarHeart, Footprints, Home as HomeIcon, LogOut, MessageSquareHeart, NotebookPen, PartyPopper, Settings } from 'lucide-react';
+import { CalendarHeart, PackageOpen, Footprints, Home as HomeIcon, LogOut, MessageSquareHeart, NotebookPen, PartyPopper, Settings } from 'lucide-react';
 import { DateKindIcon } from './icons';
 import { keyOf, shortThai, today } from '../../lib/dates';
 import { useAuth } from '../auth/AuthProvider';
@@ -8,7 +8,8 @@ import { MoodSheet, Person, useNow } from '../mood/MoodCard';
 import { agoTh, readEntry } from '../mood/moods';
 import { Card, cx, HeroCard, Pill, RowLink, Section } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
-import { familyRepo, useChores, useFamilyEvents, useImportantDates } from './familyRepo';
+import { familyRepo, useChores, useFamilyEvents, useImportantDates, usePantry } from './familyRepo';
+import { expiryState, expiryText, isLow } from './pantry';
 import { useBusy } from '../calendar/busyRepo';
 import { addDaysKey } from '../../lib/dates';
 import { upcomingExams } from './model';
@@ -40,6 +41,9 @@ function Home({ ctx }: { ctx: FamilyPageCtx }) {
   const sharers = f.members.filter((m) => f.examShare?.[m]);
   const busy = useBusy(sharers.length ? sharers : NONE);
   const exams = upcomingExams(busy, sharers, tk, addDaysKey(tk, 14));
+  const pantry = usePantry(f.id);
+  const expiring = pantry.filter((p) => ['expired', 'soon'].includes(expiryState(p, tk))).sort((a, b) => (a.expiry ?? '').localeCompare(b.expiry ?? ''));
+  const lowCount = pantry.filter(isLow).length;
 
   const setPresence = async (s: 'home' | 'out') => {
     try { await familyRepo.setPresence(f.id, uid, s); toast(s === 'home' ? 'บอกทุกคนแล้วว่าถึงบ้าน 🏠' : 'บอกทุกคนแล้วว่าออกจากบ้าน 👋'); }
@@ -105,6 +109,23 @@ function Home({ ctx }: { ctx: FamilyPageCtx }) {
           )) : <p className="flex items-center gap-1.5 text-sm text-muted"><PartyPopper size={16} aria-hidden /> วันนี้ไม่มีงานของคุณ</p>}
         </Card>
       </Section>
+
+      {(expiring.length > 0 || lowCount > 0) && (
+        <Section title="ของในบ้าน" action={<Link to={`/f/${f.id}/shopping?tab=pantry`} className="-mx-2 inline-flex min-h-[44px] items-center px-2 text-sm font-bold text-accent">ดูทั้งหมด</Link>}>
+          <Link to={`/f/${f.id}/shopping?tab=pantry`} className="block">
+            <Card className="grid gap-2">
+              {expiring.slice(0, 3).map((p) => (
+                <div key={p.id} className="flex items-center justify-between gap-2 text-sm">
+                  <span className="flex min-w-0 items-center gap-1.5"><PackageOpen size={16} aria-hidden className="shrink-0 text-accent" /><span className="truncate">{p.name}</span></span>
+                  <Pill tone={expiryState(p, tk) === 'expired' ? 'danger' : 'warn'}>{expiryText(p.expiry!, tk)}</Pill>
+                </div>
+              ))}
+              {expiring.length > 3 && <p className="text-xs text-muted">และอีก {expiring.length - 3} อย่าง</p>}
+              {lowCount > 0 && <p className="text-xs text-muted">ใกล้หมด {lowCount} อย่าง</p>}
+            </Card>
+          </Link>
+        </Section>
+      )}
 
       {exams.length > 0 && (
         <Section title="สอบที่ใกล้ถึง">

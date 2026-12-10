@@ -197,6 +197,13 @@ service cloud.firestore {
     // The last one in the house may clear everything out before deleting it.
     function soleAdmin(fid) { return famLive(fid) && fam(fid).members.size() == 1 && famRole(fid) == 'admin'; }
     function shortText(x, n) { return x is string && x.size() > 0 && x.size() <= n; }
+    function pantryOk(d) {
+      return shortText(d.name, 40) && d.qty is int && d.qty >= 0 && d.qty <= 9999
+        && d.unit is string && d.unit.size() <= 12
+        && d.place in ['fridge', 'freezer', 'pantry', 'bath', 'other']
+        && d.low is int && d.low >= 0 && d.low <= 999
+        && (!('expiry' in d) || (d.expiry is string && d.expiry.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
+    }
     function ownKeyOnly(field) {
       return !(field in changed())
         || request.resource.data[field].diff(resource.data.get(field, {})).affectedKeys().hasOnly([me()]);
@@ -297,6 +304,16 @@ service cloud.firestore {
         allow delete: if famManager(fid);
       }
 
+      // Pantry (ของในบ้าน): everyone reads, adds and taps −/+; adults edit details and delete.
+      match /fpantry/{id} {
+        allow read: if inFam(fid);
+        allow create: if famLive(fid) && request.resource.data.by == me() && pantryOk(request.resource.data)
+          && request.resource.data.keys().hasOnly(['name', 'qty', 'unit', 'place', 'expiry', 'low', 'by', 'updatedBy', 'createdAt', 'updatedAt']);
+        allow update: if famLive(fid) && pantryOk(request.resource.data) && request.resource.data.updatedBy == me()
+          && (changedOnly(['qty', 'updatedBy', 'updatedAt'])
+              || (famManager(fid) && changedOnly(['name', 'qty', 'unit', 'place', 'expiry', 'low', 'updatedBy', 'updatedAt'])));
+        allow delete: if famManager(fid);
+      }
       match /fshopping/{id} {
         allow read: if inFam(fid);
         allow create: if famLive(fid) && request.resource.data.by == me() && shortText(request.resource.data.text, 80) && request.resource.data.done == false;
