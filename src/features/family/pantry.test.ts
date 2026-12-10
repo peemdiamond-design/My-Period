@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
-import { expiryState, expiryText, isLow, onList, parseShopText, presetFor, restock, sameName, sortPantry, type PantryItem } from './pantry';
+import { catOf, expiryState, expiryText, isLow, onList, parseShopText, presetFor, restock, sameName, sortPantry, type PantryItem } from './pantry';
 
 const T = '2026-12-11';
-const item = (o: Partial<PantryItem>): PantryItem => ({ id: o.name ?? 'x', name: 'x', qty: 1, unit: 'ชิ้น', place: 'fridge', low: 0, by: 'P', updatedAt: 0, ...o });
+const item = (o: Partial<PantryItem>): PantryItem => ({ id: o.name ?? 'x', name: 'x', qty: 1, unit: 'ชิ้น', place: 'fridge', cat: 'other', low: 0, by: 'P', updatedAt: 0, ...o });
 
 test('presets match the longest word', () => {
   expect(presetFor('ไข่ไก่')).toMatchObject({ unit: 'ฟอง', place: 'fridge', days: 21, low: 3 });
@@ -51,4 +51,15 @@ test('restock keeps the earliest expiry among what is left', () => {
 test('sort: expired, soon, low, then the rest', () => {
   const l = sortPantry([item({ name: 'ok' }), item({ name: 'low', qty: 1, low: 2 }), item({ name: 'soon', expiry: '2026-12-12' }), item({ name: 'old', expiry: '2026-12-01' })], T);
   expect(l.map((i) => i.name)).toEqual(['old', 'soon', 'low', 'ok']);
+});
+
+test('categories: presets set one, old items are guessed from their name', () => {
+  expect(presetFor('ไข่ไก่')?.cat).toBe('fresh');
+  expect(presetFor('น้ำปลา')?.cat).toBe('seasoning');
+  expect(presetFor('ทิชชู่')?.cat).toBe('household');
+  expect(presetFor('ยาพาราเซตามอล')?.cat).toBe('medicine');
+  expect(presetFor('แชมพู')?.cat).toBe('personal');
+  expect(catOf('ขนมปัง')).toBe('food');
+  expect(catOf('ขนมปัง', 'snack')).toBe('snack');
+  expect(catOf('อะไรสักอย่าง', 'nonsense')).toBe('other');
 });

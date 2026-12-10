@@ -3,7 +3,7 @@ import { Minus, Plus } from 'lucide-react';
 import { addDaysKey, today, keyOf } from '../../lib/dates';
 import { Button, Chip, Field, inputCls, Sheet } from '../../ui/primitives';
 import type { PantryDraft } from './familyRepo';
-import { MAX_QTY, NAME_MAX, PLACE_TH, PLACES, presetFor, UNIT_MAX } from './pantry';
+import { CAT_TH, CATS, MAX_QTY, NAME_MAX, PLACE_TH, PLACES, presetFor, UNIT_MAX } from './pantry';
 
 export type PantrySheetMode = 'add' | 'edit' | 'stock';
 
@@ -26,7 +26,7 @@ export function PantrySheet({ open, mode, initial, onClose, onSave, onDelete }: 
 
   const setName = (name: string) => {
     const p = !touched ? presetFor(name) : null;
-    setD((x) => ({ ...x, name, ...(p ? { unit: x.unit && mode === 'stock' ? x.unit : p.unit, place: p.place, low: p.low, expiry: p.days ? addDaysKey(tk, p.days) : undefined } : {}) }));
+    setD((x) => ({ ...x, name, ...(p ? { unit: x.unit && mode === 'stock' ? x.unit : p.unit, place: p.place, cat: p.cat, low: p.low, expiry: p.days ? addDaysKey(tk, p.days) : undefined } : {}) }));
   };
   const set = (patch: Partial<PantryDraft>) => { setTouched(true); setD((x) => ({ ...x, ...patch })); };
   const save = async () => { setBusy(true); try { await onSave(d); } finally { setBusy(false); } };
@@ -53,6 +53,13 @@ export function PantrySheet({ open, mode, initial, onClose, onSave, onDelete }: 
           </div>
         </div>
         <Field label="หน่วย"><input className={inputCls} value={d.unit} maxLength={UNIT_MAX} onChange={(e) => set({ unit: e.target.value })} placeholder="กล่อง" /></Field>
+      </div>
+
+      <div className="grid gap-1.5">
+        <span className="text-sm font-semibold">หมวด</span>
+        <div className="flex flex-wrap gap-2">
+          {CATS.map((c) => <Chip key={c} selected={d.cat === c} onClick={() => set({ cat: c })}>{CAT_TH[c]}</Chip>)}
+        </div>
       </div>
 
       <div className="grid gap-1.5">

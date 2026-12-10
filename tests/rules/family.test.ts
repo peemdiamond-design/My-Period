@@ -174,6 +174,9 @@ test('pantry: everyone adds and taps −/+; kids cannot edit details or delete; 
   await assertFails(setDoc(doc(as('M'), 'families/f1/fpantry/p4'), { ...milk, by: 'M', updatedBy: 'M', place: 'roof' }));
   await assertFails(setDoc(doc(as('M'), 'families/f1/fpantry/p5'), { ...milk, by: 'M', updatedBy: 'M', expiry: 'soon' }));
   await assertFails(setDoc(doc(as('M'), 'families/f1/fpantry/p6'), { ...milk, by: 'M', updatedBy: 'M', secret: 1 }));
+  await assertSucceeds(setDoc(doc(as('M'), 'families/f1/fpantry/p7'), { ...milk, by: 'M', updatedBy: 'M', cat: 'drink' }));
+  await assertFails(setDoc(doc(as('M'), 'families/f1/fpantry/p8'), { ...milk, by: 'M', updatedBy: 'M', cat: 'toys' }));
+  await assertFails(updateDoc(doc(as('K'), 'families/f1/fpantry/p7'), { cat: 'food', updatedBy: 'K' }));
   await assertFails(getDoc(doc(as('X'), 'families/f1/fpantry/p1')));
   await assertSucceeds(getDoc(doc(as('M'), 'families/f1/fpantry/p1')));
   // Kid: quantity only.

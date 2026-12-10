@@ -11,7 +11,7 @@ import {
   type Chore, type DateKind, type Family, type FamilyEvent, type FamilyThanks, type HouseRule, type ImportantDate,
   type Role, type Rotate, type Rsvp, type ShopItem, type Suggestion,
 } from './model';
-import { MAX_QTY, NAME_MAX, onList, PLACES, restock, sameName, UNIT_MAX, type PantryItem, type Place } from './pantry';
+import { catOf, CATS, MAX_QTY, NAME_MAX, onList, PLACES, restock, sameName, UNIT_MAX, type Cat, type PantryItem, type Place } from './pantry';
 
 const famRef = (fid: string) => doc(db, 'families', fid);
 /** Every list inside a family; purge() empties all of them. */
@@ -222,14 +222,14 @@ function useSub<T>(fid: string | undefined, name: string, map: (id: string, d: D
 
 export const useFamilyEvents = (fid?: string) => useSub<FamilyEvent>(fid, 'fevents', (id, d) => ({ id, title: d.title, date: d.date, start: d.start, end: d.end, place: d.place || undefined, by: d.by, rsvp: d.rsvp ?? {}, createdAt: ms(d.createdAt), updatedAt: ms(d.updatedAt) }));
 export const useChores = (fid?: string) => useSub<Chore>(fid, 'fchores', (id, d) => ({ id, title: d.title, assignees: d.assignees ?? [], rotate: d.rotate ?? 'none', startKey: d.startKey, doneLog: d.doneLog ?? {}, by: d.by, updatedAt: ms(d.updatedAt) }));
-export type PantryDraft = { name: string; qty: number; unit: string; place: Place; expiry?: string; low: number };
+export type PantryDraft = { name: string; qty: number; unit: string; place: Place; cat: Cat; expiry?: string; low: number };
 function cleanPantry(x: PantryDraft) {
   return {
     name: x.name.trim().slice(0, NAME_MAX), qty: Math.max(0, Math.min(MAX_QTY, Math.round(x.qty))), unit: x.unit.trim().slice(0, UNIT_MAX),
-    place: PLACES.includes(x.place) ? x.place : 'other', low: Math.max(0, Math.min(999, Math.round(x.low))), ...(x.expiry ? { expiry: x.expiry } : {}),
+    place: PLACES.includes(x.place) ? x.place : 'other', cat: CATS.includes(x.cat) ? x.cat : 'other', low: Math.max(0, Math.min(999, Math.round(x.low))), ...(x.expiry ? { expiry: x.expiry } : {}),
   };
 }
-export const usePantry = (fid?: string) => useSub<PantryItem>(fid, 'fpantry', (id, d) => ({ id, name: d.name, qty: d.qty ?? 0, unit: d.unit ?? '', place: d.place ?? 'other', expiry: d.expiry || undefined, low: d.low ?? 0, by: d.by, updatedBy: d.updatedBy, updatedAt: ms(d.updatedAt) }));
+export const usePantry = (fid?: string) => useSub<PantryItem>(fid, 'fpantry', (id, d) => ({ id, name: d.name, qty: d.qty ?? 0, unit: d.unit ?? '', place: d.place ?? 'other', cat: catOf(d.name ?? '', d.cat), expiry: d.expiry || undefined, low: d.low ?? 0, by: d.by, updatedBy: d.updatedBy, updatedAt: ms(d.updatedAt) }));
 export const useShopping = (fid?: string) => useSub<ShopItem>(fid, 'fshopping', (id, d) => ({ id, text: d.text, by: d.by, done: !!d.done, doneBy: d.doneBy, createdAt: ms(d.createdAt) }));
 export const useImportantDates = (fid?: string) => useSub<ImportantDate>(fid, 'fdates', (id, d) => ({ id, title: d.title, monthDay: d.monthDay, year: d.year, kind: d.kind, by: d.by }));
 export const useHouseRules = (fid?: string) => useSub<HouseRule>(fid, 'frules', (id, d) => ({ id, text: d.text, by: d.by, votes: d.votes ?? [], status: d.status, updatedAt: ms(d.updatedAt) }));
