@@ -41,7 +41,7 @@ service cloud.firestore {
         allow read: if signedIn() && (me() == uid || viewerOf(uid));
         // Private items keep their title in users/{uid}/private/busyTitles, never here.
         allow create, update: if signedIn() && me() == uid && request.resource.data.owner == uid
-          && (request.resource.data.private != true || request.resource.data.title == '');
+          && (request.resource.data.get('private', false) != true || request.resource.data.get('title', '') == '');
         allow delete: if signedIn() && me() == uid;
       }
     }
