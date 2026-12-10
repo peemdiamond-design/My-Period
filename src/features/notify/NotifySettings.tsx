@@ -55,6 +55,7 @@ export function NotifySettings() {
             <>
               <Row title="นัด" sub="แฟนชวนนัด ตอบรับ เสนอเวลาใหม่"><Switch on={prefs.appts} onToggle={() => set('appts')} label="เตือนเรื่องนัด" /></Row>
               <Row title="เรื่องของเรา" sub="กล่องบ่น ข้อตกลง คำขอบคุณ"><Switch on={prefs.us} onToggle={() => set('us')} label="เตือนเรื่องของเรา" /></Row>
+              <Row title="อารมณ์แฟน" sub="แฟนเปลี่ยนอีโมจิบอกอารมณ์ในหน้าหลัก"><Switch on={prefs.mood} onToggle={() => set('mood')} label="เตือนอารมณ์แฟน" /></Row>
               {profile.cycleEnabled && <Row title="เตือนรอบเดือน" sub="ก่อนถึงกำหนด 2 วัน และวันที่คาดว่ามา"><Switch on={prefs.cycle} onToggle={() => set('cycle')} label="เตือนรอบเดือน" /></Row>}
               <Row title="แสดงรายละเอียดบนหน้าจอล็อก" sub="ปิดไว้ = ขึ้นแค่ข้อความกลางๆ เช่น “พีมชวนนัด” · กล่องบ่นและรอบเดือนไม่แสดงเนื้อหาเสมอ">
                 <Switch on={prefs.details} onToggle={() => set('details')} label="แสดงรายละเอียดบนหน้าจอล็อก" />

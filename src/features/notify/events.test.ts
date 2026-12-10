@@ -1,4 +1,4 @@
-import { agreementNote, apptNote, complaintNote, cycleNote, render, splitTokens, thanksNote, type CoupleInfo, type Prefs } from './events';
+import { agreementNote, apptNote, complaintNote, cycleNote, moodNotes, render, splitTokens, thanksNote, type CoupleInfo, type Prefs } from './events';
 import { computeModel, type Entries } from '../cycle/model';
 
 const couple: CoupleInfo = { id: 'c1', members: ['A', 'B'], names: { A: 'พีม', B: 'ดาร์ท' }, status: 'active' };
@@ -16,7 +16,7 @@ test('a new appointment goes to the other person, never to the one who made it',
 
 test('appointment details only appear when the recipient opted in', () => {
   const n = apptNote(appt, couple)!;
-  const off: Prefs = { appts: true, us: true, cycle: false, details: false };
+  const off: Prefs = { appts: true, us: true, cycle: false, mood: true, details: false };
   expect(render(n, off).body).toBe('เปิดแอปเพื่อดูรายละเอียด');
   expect(render(n, { ...off, details: true }).body).toBe('กินข้าวร้านโปรด · ส. 5 ธ.ค. 19:00');
 });
@@ -29,7 +29,7 @@ test('no notification for ended couples or unknown actors', () => {
 test('complaints never reveal their text, even with details on', () => {
   const n = complaintNote({ author: 'A', text: 'ลืมวันเกิด' }, couple)!;
   expect(n.to).toBe('B');
-  const r = render(n, { appts: true, us: true, cycle: false, details: true });
+  const r = render(n, { appts: true, us: true, cycle: false, mood: true, details: true });
   expect(`${r.title} ${r.body}`).not.toContain('ลืมวันเกิด');
 });
 
@@ -50,7 +50,7 @@ test('cycle reminder is discreet and fires 2 days before and on the day', () => 
   const model = computeModel(entries, t, { cycleLength: 28, periodLength: 5 });
   const n = cycleNote('A', model)!;
   expect(n).toMatchObject({ to: 'A', kind: 'cycle', url: '/cycle' });
-  const r = render(n, { appts: true, us: true, cycle: true, details: true });
+  const r = render(n, { appts: true, us: true, cycle: true, mood: true, details: true });
   expect(`${r.title} ${r.body}`).not.toMatch(/ประจำเดือน|รอบเดือน|period/i);
   expect(cycleNote('A', computeModel(entries, new Date(2026, 10, 25), { cycleLength: 28, periodLength: 5 }))).toBeNull();
 });
@@ -61,11 +61,21 @@ test('exam reminder goes to the owner the day before, without the course name if
   const item = { owner: 'A', title: 'สอบ CN201', private: false, examId: 'e1', date: '2027-03-03' };
   const n = examNote(item, '2027-03-03')!;
   expect(n).toMatchObject({ to: 'A', kind: 'appts', title: 'พรุ่งนี้มีสอบ', url: '/calendar' });
-  expect(render(n, { appts: true, us: true, cycle: false, details: true }).body).toBe('สอบ CN201');
+  expect(render(n, { appts: true, us: true, cycle: false, mood: true, details: true }).body).toBe('สอบ CN201');
   const priv = examNote({ ...item, private: true, title: '' }, '2027-03-03')!;
-  expect(render(priv, { appts: true, us: true, cycle: false, details: true }).body).toBe('เปิดแอปเพื่อดูรายละเอียด');
+  expect(render(priv, { appts: true, us: true, cycle: false, mood: true, details: true }).body).toBe('เปิดแอปเพื่อดูรายละเอียด');
   expect(examNote({ ...item, examId: undefined }, '2027-03-03')).toBeNull();
   expect(examNote(item, '2027-03-04')).toBeNull();
+});
+
+test('mood change notifies the partner only, once per run window', () => {
+  const c = { id: 'c1', members: ['A', 'B'], names: { A: 'พีม', B: 'มิว' }, status: 'active',
+    moods: { A: { m: 'love', e: '😍', note: 'คิดถึงนะ', at: 150 }, B: { m: 'sleepy', e: '😴', note: '', at: 50 } } };
+  const notes = moodNotes(c, 100, 200);
+  expect(notes).toEqual([{ to: 'B', kind: 'mood', url: '/', tag: 'mood-A', title: 'พีมรู้สึกรักนะ 😍', detail: 'คิดถึงนะ' }]);
+  expect(moodNotes(c, 150, 200)).toEqual([]);
+  expect(moodNotes({ ...c, status: 'ended' }, 100, 200)).toEqual([]);
+  expect(render(notes[0], { appts: true, us: true, cycle: false, mood: true, details: false }).body).toBe('เปิดแอปเพื่อดูรายละเอียด');
 });
 
 test('tokens not refreshed in 60 days are stale; fresh ones are kept', () => {

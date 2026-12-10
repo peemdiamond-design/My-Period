@@ -1,0 +1,44 @@
+/* Mood emoji motion. Everything stops under prefers-reduced-motion. */
+.mood-emo { position: relative; display: grid; place-items: center; width: 7.5rem; height: 7.5rem; }
+.mood-emo .face { display: inline-block; font-size: 4.75rem; line-height: 1; transform-origin: 50% 90%; }
+.mood-emo .shadow { position: absolute; bottom: .35rem; left: 50%; width: 3.75rem; height: .5rem; margin-left: -1.875rem; border-radius: 50%; background: rgba(59, 42, 47, .08); }
+.mood-emo .p { position: absolute; font-size: 1.2rem; opacity: 0; pointer-events: none; }
+.mood-emo.stale { filter: grayscale(.6); opacity: .55; }
+.mood-emo.stale .face, .mood-emo.stale .p { animation: none !important; }
+.mood-emo.stale .p { opacity: 0; }
+
+.face.a-hop { animation: mood-hop 1s ease-in-out infinite; }
+.face.a-beat { animation: mood-beat 1s ease-in-out infinite; }
+.face.a-sway { animation: mood-sway 3.2s ease-in-out infinite; }
+.face.a-jump { animation: mood-jump .7s cubic-bezier(.3, .7, .4, 1) infinite; }
+.face.a-rumble { animation: mood-rumble 1.8s ease-in-out infinite; }
+.face.a-droop { animation: mood-droop 3s ease-in-out infinite; }
+.face.a-shake { animation: mood-shake .25s linear infinite; }
+.face.a-huff { animation: mood-huff 1.2s ease-in-out infinite; }
+.face.a-tilt { animation: mood-tilt 2.6s ease-in-out infinite; }
+.p.fx-up { animation: mood-up 2.4s ease-out infinite; }
+.p.fx-down { animation: mood-down 1.4s ease-in infinite; }
+.p.fx-twinkle { animation: mood-twinkle 1.2s ease-in-out infinite; }
+.p.fx-pulse { animation: mood-pulse .9s ease-in-out infinite; opacity: 1; }
+.p.d1 { animation-delay: .8s; } .p.d2 { animation-delay: 1.6s; }
+.mood-pop { animation: mood-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
+
+@keyframes mood-hop { 0%, 100% { transform: translateY(0) } 40% { transform: translateY(-8px) } 60% { transform: translateY(-8px) rotate(2deg) } }
+@keyframes mood-beat { 0%, 100% { transform: scale(1) } 15% { transform: scale(1.12) } 30% { transform: scale(.98) } 45% { transform: scale(1.08) } }
+@keyframes mood-sway { 0%, 100% { transform: rotate(-6deg) } 50% { transform: rotate(6deg) } }
+@keyframes mood-jump { 0%, 100% { transform: translateY(0) scaleY(1) } 10% { transform: scaleY(.92) } 50% { transform: translateY(-14px) scaleY(1.04) } }
+@keyframes mood-rumble { 0%, 70%, 100% { transform: translateX(0) } 75%, 85% { transform: translateX(-2px) } 80%, 90% { transform: translateX(2px) } }
+@keyframes mood-droop { 0%, 100% { transform: translateY(2px) scaleY(.97) } 50% { transform: translateY(4px) scaleY(.95) } }
+@keyframes mood-shake { 0%, 100% { transform: translateX(0) } 25% { transform: translateX(-1.5px) } 75% { transform: translateX(1.5px) } }
+@keyframes mood-huff { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.06, .96) } }
+@keyframes mood-tilt { 0%, 100% { transform: rotate(-8deg) } 50% { transform: rotate(8deg) translateY(-3px) } }
+@keyframes mood-up { 0% { transform: translateY(8px) scale(.6); opacity: 0 } 20% { opacity: 1 } 100% { transform: translateY(-34px) scale(1.1); opacity: 0 } }
+@keyframes mood-down { 0% { transform: translateY(0); opacity: 1 } 100% { transform: translateY(22px); opacity: 0 } }
+@keyframes mood-twinkle { 0%, 100% { transform: scale(.4); opacity: .3 } 50% { transform: scale(1.15); opacity: 1 } }
+@keyframes mood-pulse { 0%, 100% { transform: scale(.85) } 50% { transform: scale(1.15) } }
+@keyframes mood-pop { 0% { transform: scale(.7) } 100% { transform: scale(1) } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mood-emo .face, .mood-emo .p, .mood-pop { animation: none !important; }
+  .mood-emo .p { opacity: 0; }
+}
