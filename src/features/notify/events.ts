@@ -107,3 +107,16 @@ export function moodNotes(c: CoupleInfo & { moods?: Record<string, unknown> }, s
   }
   return out;
 }
+
+/** Devices refresh their token's `at` once a day on app open (syncPush). Older ones are leftovers. */
+export const TOKEN_MAX_AGE_MS = 60 * 24 * 3600_000;
+
+/** Splits a user's stored tokens into ones to send to and ones to delete (not refreshed in 60 days). */
+export function splitTokens(tokens: Record<string, { at?: unknown }>, now: number): { live: string[]; stale: string[] } {
+  const live: string[] = [], stale: string[] = [];
+  for (const [t, v] of Object.entries(tokens)) {
+    const at = typeof v?.at === 'number' ? v.at : 0;
+    (now - at > TOKEN_MAX_AGE_MS ? stale : live).push(t);
+  }
+  return { live, stale };
+}

@@ -1,4 +1,4 @@
-import { agreementNote, apptNote, complaintNote, cycleNote, moodNotes, render, thanksNote, type CoupleInfo, type Prefs } from './events';
+import { agreementNote, apptNote, complaintNote, cycleNote, moodNotes, render, splitTokens, thanksNote, type CoupleInfo, type Prefs } from './events';
 import { computeModel, type Entries } from '../cycle/model';
 
 const couple: CoupleInfo = { id: 'c1', members: ['A', 'B'], names: { A: 'พีม', B: 'ดาร์ท' }, status: 'active' };
@@ -76,4 +76,12 @@ test('mood change notifies the partner only, once per run window', () => {
   expect(moodNotes(c, 150, 200)).toEqual([]);
   expect(moodNotes({ ...c, status: 'ended' }, 100, 200)).toEqual([]);
   expect(render(notes[0], { appts: true, us: true, cycle: false, mood: true, details: false }).body).toBe('เปิดแอปเพื่อดูรายละเอียด');
+});
+
+test('tokens not refreshed in 60 days are stale; fresh ones are kept', () => {
+  const now = Date.UTC(2026, 11, 4);
+  const day = 24 * 3600_000;
+  const r = splitTokens({ fresh: { at: now - day }, edge: { at: now - 60 * day }, old: { at: now - 61 * day }, noAt: {} }, now);
+  expect(r.live.sort()).toEqual(['edge', 'fresh']);
+  expect(r.stale.sort()).toEqual(['noAt', 'old']);
 });

@@ -10,7 +10,7 @@ import { getMessaging } from 'firebase-admin/messaging';
 import { computeModel, type Entries } from '../src/features/cycle/model';
 import { addDaysKey, keyOf } from '../src/lib/dates';
 import {
-  agreementNote, apptNote, complaintNote, cycleNote, DEFAULT_PREFS, examNote, moodNotes, render, thanksNote, wants,
+  agreementNote, apptNote, complaintNote, cycleNote, DEFAULT_PREFS, examNote, moodNotes, render, splitTokens, thanksNote, wants,
   type CoupleInfo, type Note, type Prefs,
 } from '../src/features/notify/events';
 
@@ -95,7 +95,12 @@ async function main() {
   for (const n of notes) {
     if (!prefsCache.has(n.to)) {
       const [u, p] = await Promise.all([db.doc(`users/${n.to}`).get(), db.doc(`users/${n.to}/private/push`).get()]);
-      prefsCache.set(n.to, { prefs: { ...DEFAULT_PREFS, ...(u.data()?.notify ?? {}) }, tokens: Object.keys(p.data()?.tokens ?? {}) });
+      const { live, stale } = splitTokens(p.data()?.tokens ?? {}, now);
+      if (stale.length) {
+        dropped += stale.length;
+        await db.doc(`users/${n.to}/private/push`).set({ tokens: Object.fromEntries(stale.map((t: string) => [t, FieldValue.delete()])) }, { merge: true });
+      }
+      prefsCache.set(n.to, { prefs: { ...DEFAULT_PREFS, ...(u.data()?.notify ?? {}) }, tokens: live });
     }
     const { prefs, tokens } = prefsCache.get(n.to)!;
     if (!tokens.length || !wants(n, prefs)) continue;

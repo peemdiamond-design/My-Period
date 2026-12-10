@@ -1,0 +1,7 @@
+# Deployed by hand in the Cloudflare dashboard; this file lets `npx wrangler deploy` reproduce it.
+name = "fanflow-kick"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["*/10 * * * *", "41 * * * *"]

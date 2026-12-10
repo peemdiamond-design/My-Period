@@ -23,6 +23,7 @@ import { PrivacyPage } from './features/privacy/PrivacyPage';
 import { TimetablePage } from './features/timetable/TimetablePage';
 import { AppStatus } from './features/admin/AppStatus';
 import { pingLastSeen } from './features/admin/lastSeen';
+import { syncPush } from './features/notify/push';
 
 // Admin code stays out of everyone else's bundle.
 const AdminPage = lazy(() => import('./features/admin/AdminPage'));
@@ -46,7 +47,7 @@ function ThemeFromProfile() {
 function Gate() {
   const { user, loading } = useAuth();
   const { pathname } = useLocation();
-  useEffect(() => { if (user) void pingLastSeen(user.uid); }, [user]);
+  useEffect(() => { if (user) { void pingLastSeen(user.uid); void syncPush(user.uid); } }, [user]);
   if (loading) return <Splash />;
   if (!user) {
     if (pathname === '/privacy') return <main className="mx-auto grid max-w-lg gap-4 px-4 py-6"><PrivacyPage back="/" /></main>;

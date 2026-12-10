@@ -19,16 +19,43 @@ export async function pushSupport(): Promise<PushSupport> {
 
 const pushRef = (uid: string) => doc(db, 'users', uid, 'private', 'push');
 const TOKEN_KEY = 'ff_push_token';
+const SYNC_KEY = 'ff_push_sync';
+const ua = () => navigator.userAgent.slice(0, 120);
+const stored = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
+const keep = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* blocked */ } };
+
+/** Saves this device's token, replacing the one it had before so a device never holds two. */
+async function saveToken(uid: string, now: number): Promise<string> {
+  const registration = await navigator.serviceWorker.ready;
+  const token = await getToken(getMessaging(app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
+  const old = stored(TOKEN_KEY);
+  await setDoc(pushRef(uid), { tokens: { ...(old && old !== token ? { [old]: deleteField() } : {}), [token]: { at: now, ua: ua() } } }, { merge: true });
+  keep(TOKEN_KEY, token);
+  return token;
+}
 
 /** Asks permission, registers this device and stores its token (owner-only doc). */
 export async function enablePush(uid: string): Promise<'on' | 'denied'> {
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') return 'denied';
-  const registration = await navigator.serviceWorker.ready;
-  const token = await getToken(getMessaging(app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
-  await setDoc(pushRef(uid), { tokens: { [token]: { at: Date.now(), ua: navigator.userAgent.slice(0, 120) } } }, { merge: true });
-  try { localStorage.setItem(TOKEN_KEY, token); } catch { /* blocked */ }
+  await saveToken(uid, Date.now());
   return 'on';
+}
+
+/**
+ * Once a day on app open, on devices that turned notifications on: swaps in a rotated token and
+ * re-adds this device if the sender pruned it as a duplicate. Silent; never asks permission.
+ */
+export async function syncPush(uid: string, now = Date.now()): Promise<boolean> {
+  if (!VAPID_KEY || typeof Notification === 'undefined' || Notification.permission !== 'granted' || !stored(TOKEN_KEY)) return false;
+  const mark = `${uid}:${new Date(now + 7 * 3600_000).toISOString().slice(0, 10)}`;
+  if (stored(SYNC_KEY) === mark) return false;
+  try {
+    if (!('serviceWorker' in navigator) || !(await isSupported())) return false;
+    await saveToken(uid, now);
+    keep(SYNC_KEY, mark);
+    return true;
+  } catch { return false; }
 }
 
 /** Unregisters this device only. */

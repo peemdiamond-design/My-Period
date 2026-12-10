@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, Timestamp, updateDoc, where, writeBatch, type Firestore } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, limit, query, setDoc, Timestamp, updateDoc, where, writeBatch, type Firestore } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, test } from 'vitest';
 
 let env: RulesTestEnvironment;
@@ -65,6 +65,9 @@ test('delayed complaint is hidden from the partner until deliverAt', async () =>
   await assertSucceeds(getDoc(doc(as('B'), 'couples/c1/complaints/past')));
   await assertSucceeds(getDocs(query(collection(as('B'), 'couples/c1/complaints'), where('deliverAt', '<=', Timestamp.fromMillis(Date.now() - 5000)))));
   await assertFails(getDocs(collection(as('B'), 'couples/c1/complaints')));
+  // Cheap delivery check: only complaints delivered since the listener's bound.
+  await assertSucceeds(getDocs(query(collection(as('B'), 'couples/c1/complaints'), where('deliverAt', '>', Timestamp.fromMillis(Date.now() - 2 * HOUR)), where('deliverAt', '<=', Timestamp.fromMillis(Date.now() - 5000)), limit(1))));
+  await assertFails(getDocs(query(collection(as('B'), 'couples/c1/complaints'), where('deliverAt', '>', Timestamp.fromMillis(Date.now() - 2 * HOUR)), limit(1))));
   await assertSucceeds(getDoc(doc(as('A'), 'couples/c1/complaints/future')));
   await assertSucceeds(getDocs(query(collection(as('A'), 'couples/c1/complaints'), where('author', '==', 'A'))));
 });
