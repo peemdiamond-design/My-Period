@@ -134,8 +134,9 @@ test('thanks and shopping', async () => {
 test('the last one in (an admin) may empty and delete the family; nobody else can', async () => {
   // Not alone yet: deleting the family or someone else's thanks is refused.
   await env.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore() as unknown as Firestore, 'families/f1/fthanks/t1'), { from: 'K', to: 'M', text: 'x' });
-    await setDoc(doc(ctx.firestore() as unknown as Firestore, 'families/f1/fpings/p1'), { by: 'M', kind: 'shop' });
+    const db = ctx.firestore() as unknown as Firestore;
+    await setDoc(doc(db, 'families/f1/fthanks/t1'), { from: 'K', to: 'M', text: 'x' });
+    await setDoc(doc(db, 'families/f1/fpings/p1'), { by: 'M', kind: 'shop' });
   });
   await assertFails(deleteDoc(doc(as('P'), 'families/f1')));
   await assertFails(deleteDoc(doc(as('P'), 'families/f1/fthanks/t1')));
