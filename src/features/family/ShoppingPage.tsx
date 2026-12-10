@@ -7,7 +7,7 @@ import { useToast } from '../../ui/Toast';
 import { familyRepo, usePantry, useShopping, type PantryDraft } from './familyRepo';
 import { FamilyGate } from './FamilyGate';
 import type { ShopItem } from './model';
-import { expiryState, expiryText, isLow, parseShopText, PLACE_TH, PLACES, presetFor, sameName, sortPantry, type PantryItem } from './pantry';
+import { CAT_TH, CATS, expiryState, expiryText, isLow, parseShopText, PLACE_TH, PLACES, presetFor, sameName, sortPantry, type PantryItem } from './pantry';
 import { PantrySheet, type PantrySheetMode } from './PantrySheet';
 import type { FamilyPageCtx } from './useFamilyPage';
 
@@ -17,7 +17,7 @@ export function ShoppingPage() {
 
 type Tab = 'list' | 'pantry';
 type SheetState = { mode: PantrySheetMode; initial: PantryDraft; id?: string } | null;
-const blank: PantryDraft = { name: '', qty: 1, unit: '', place: 'fridge', low: 0 };
+const blank: PantryDraft = { name: '', qty: 1, unit: '', place: 'fridge', cat: 'food', low: 0 };
 
 function Shopping({ ctx }: { ctx: FamilyPageCtx }) {
   const { f, uid } = ctx;
@@ -39,8 +39,8 @@ function Shopping({ ctx }: { ctx: FamilyPageCtx }) {
     const preset = presetFor(cur?.name ?? parsed.name);
     const expiry = preset?.days ? addDaysKey(tk, preset.days) : undefined;
     const base: PantryDraft = cur
-      ? { name: cur.name, qty: parsed.qty, unit: cur.unit, place: cur.place, low: cur.low, expiry }
-      : { name: parsed.name, qty: parsed.qty, unit: parsed.unit ?? preset?.unit ?? '', place: preset?.place ?? 'pantry', low: preset?.low ?? 0, expiry };
+      ? { name: cur.name, qty: parsed.qty, unit: cur.unit, place: cur.place, cat: cur.cat, low: cur.low, expiry }
+      : { name: parsed.name, qty: parsed.qty, unit: parsed.unit ?? preset?.unit ?? '', place: preset?.place ?? 'pantry', cat: preset?.cat ?? 'other', low: preset?.low ?? 0, expiry };
     setSheet({ mode: 'stock', initial: base });
   };
 
@@ -74,7 +74,7 @@ function Shopping({ ctx }: { ctx: FamilyPageCtx }) {
 
       {tab === 'list'
         ? <ShopList ctx={ctx} items={items} onBought={bought} />
-        : <Pantry ctx={ctx} pantry={pantry} openShop={open} onEdit={(p) => setSheet({ mode: 'edit', id: p.id, initial: { name: p.name, qty: p.qty, unit: p.unit, place: p.place, expiry: p.expiry, low: p.low } })} />}
+        : <Pantry ctx={ctx} pantry={pantry} openShop={open} onEdit={(p) => setSheet({ mode: 'edit', id: p.id, initial: { name: p.name, qty: p.qty, unit: p.unit, place: p.place, cat: p.cat, expiry: p.expiry, low: p.low } })} />}
 
       <PantrySheet open={!!sheet} mode={sheet?.mode ?? 'add'} initial={sheet?.initial ?? blank} onClose={() => setSheet(null)} onSave={save}
         onDelete={sheet?.mode === 'edit' && sheet.id && ctx.manager ? () => { const id = sheet.id!; setSheet(null); void familyRepo.removePantry(f.id, id).then(() => toast('ลบแล้ว')).catch(() => toast('ลบไม่สำเร็จ')); } : undefined} />
@@ -130,12 +130,17 @@ function ShopList({ ctx, items, onBought }: { ctx: FamilyPageCtx; items: ShopIte
 }
 
 type Filter = 'all' | 'expiring' | 'low';
+type GroupBy = 'cat' | 'place';
+const GROUP_KEY = 'ff_pantry_group';
+const readGroup = (): GroupBy => { try { return localStorage.getItem(GROUP_KEY) === 'place' ? 'place' : 'cat'; } catch { return 'cat'; } };
 
 function Pantry({ ctx, pantry, openShop, onEdit }: { ctx: FamilyPageCtx; pantry: PantryItem[]; openShop: ShopItem[]; onEdit: (p: PantryItem) => void }) {
   const { f, uid, manager } = ctx;
   const toast = useToast();
   const tk = keyOf(today());
   const [filter, setFilter] = useState<Filter>('all');
+  const [group, setGroupState] = useState<GroupBy>(readGroup);
+  const setGroup = (g: GroupBy) => { setGroupState(g); try { localStorage.setItem(GROUP_KEY, g); } catch { /* private mode */ } };
   const expiring = pantry.filter((p) => ['expired', 'soon'].includes(expiryState(p, tk)));
   const low = pantry.filter(isLow);
   const shown = filter === 'expiring' ? expiring : filter === 'low' ? low : pantry;
@@ -164,15 +169,26 @@ function Pantry({ ctx, pantry, openShop, onEdit }: { ctx: FamilyPageCtx; pantry:
         ))}
       </div>
 
+      <div className="flex items-center justify-between gap-2 px-1">
+        <span className="text-sm text-muted">จัดกลุ่มตาม</span>
+        <div role="group" aria-label="จัดกลุ่มตาม" className="flex gap-1 rounded-xl border border-line bg-card p-1">
+          {([['cat', 'หมวด'], ['place', 'ที่เก็บ']] as const).map(([g, th]) => (
+            <button key={g} type="button" aria-pressed={group === g} onClick={() => setGroup(g)}
+              className={cx('tap min-h-[44px] rounded-lg px-4 text-sm font-semibold', group === g ? 'bg-pill-bg text-pill-ink' : 'text-muted')}>{th}</button>
+          ))}
+        </div>
+      </div>
+
       {!sorted.length && <Card className="text-center text-sm text-muted">{filter === 'expiring' ? 'ไม่มีของใกล้หมดอายุ' : 'ไม่มีของใกล้หมด'}</Card>}
 
-      {PLACES.map((place) => {
-        const list = sorted.filter((p) => p.place === place);
+      {(group === 'cat' ? CATS : PLACES).map((k) => {
+        const list = sorted.filter((p) => (group === 'cat' ? p.cat : p.place) === k);
         if (!list.length) return null;
+        const title = group === 'cat' ? CAT_TH[k as keyof typeof CAT_TH] : PLACE_TH[k as keyof typeof PLACE_TH];
         return (
-          <Section key={place} title={PLACE_TH[place]}>
+          <Section key={k} title={`${title} · ${list.length}`}>
             <Card className="divide-y divide-line p-0">
-              {list.map((p) => <PantryRow key={p.id} p={p} tk={tk} canEdit={manager} onEdit={() => onEdit(p)} onBump={(d) => void bump(p, d)} />)}
+              {list.map((p) => <PantryRow key={p.id} p={p} tk={tk} canEdit={manager} sub={group === 'cat' ? PLACE_TH[p.place] : CAT_TH[p.cat]} onEdit={() => onEdit(p)} onBump={(d) => void bump(p, d)} />)}
             </Card>
           </Section>
         );
@@ -181,13 +197,14 @@ function Pantry({ ctx, pantry, openShop, onEdit }: { ctx: FamilyPageCtx; pantry:
   );
 }
 
-function PantryRow({ p, tk, canEdit, onEdit, onBump }: { p: PantryItem; tk: string; canEdit: boolean; onEdit: () => void; onBump: (d: number) => void }) {
+function PantryRow({ p, tk, canEdit, sub, onEdit, onBump }: { p: PantryItem; tk: string; canEdit: boolean; sub: string; onEdit: () => void; onBump: (d: number) => void }) {
   const st = expiryState(p, tk);
   const out = p.qty <= 0;
   const Body = (
     <>
       <p className={cx('truncate font-semibold', out && 'text-muted')}>{p.name}</p>
       <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+        <span>{sub}</span>
         {p.expiry && p.qty > 0 && <Pill tone={st === 'expired' ? 'danger' : st === 'soon' ? 'warn' : 'muted'}>{expiryText(p.expiry, tk)}</Pill>}
         {out ? <Pill tone="muted">หมดแล้ว</Pill> : isLow(p) && <Pill tone="warn">ใกล้หมด</Pill>}
       </p>

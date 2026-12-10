@@ -156,3 +156,5 @@ Differences from the plan above:
 - **Low stock:** when −1 takes an item to its low level or below, it is added to the shopping list, unless the list already has it.
 - **Morning notice (`fPantry`):** adults, not children, get one note listing what expires today or tomorrow, or expired up to 2 days ago.
 - **Family Home:** shows a card for items that are expiring or running low.
+
+- **Categories (2026-12-11):** each item has a `cat`: อาหารแห้ง, ของสด, เครื่องดื่ม, เครื่องปรุง, ขนม, ของใช้ในบ้าน, ของใช้ส่วนตัว, ยา or อื่นๆ. Presets fill it in, and items saved before this are guessed from their name. The pantry tab groups by category or by place, and remembers the choice on the device.

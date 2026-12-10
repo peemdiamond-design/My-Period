@@ -201,6 +201,7 @@ service cloud.firestore {
       return shortText(d.name, 40) && d.qty is int && d.qty >= 0 && d.qty <= 9999
         && d.unit is string && d.unit.size() <= 12
         && d.place in ['fridge', 'freezer', 'pantry', 'bath', 'other']
+        && (!('cat' in d) || d.cat in ['food', 'fresh', 'drink', 'seasoning', 'snack', 'household', 'personal', 'medicine', 'other'])
         && d.low is int && d.low >= 0 && d.low <= 999
         && (!('expiry' in d) || (d.expiry is string && d.expiry.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
     }
@@ -308,10 +309,10 @@ service cloud.firestore {
       match /fpantry/{id} {
         allow read: if inFam(fid);
         allow create: if famLive(fid) && request.resource.data.by == me() && pantryOk(request.resource.data)
-          && request.resource.data.keys().hasOnly(['name', 'qty', 'unit', 'place', 'expiry', 'low', 'by', 'updatedBy', 'createdAt', 'updatedAt']);
+          && request.resource.data.keys().hasOnly(['name', 'qty', 'unit', 'place', 'cat', 'expiry', 'low', 'by', 'updatedBy', 'createdAt', 'updatedAt']);
         allow update: if famLive(fid) && pantryOk(request.resource.data) && request.resource.data.updatedBy == me()
           && (changedOnly(['qty', 'updatedBy', 'updatedAt'])
-              || (famManager(fid) && changedOnly(['name', 'qty', 'unit', 'place', 'expiry', 'low', 'updatedBy', 'updatedAt'])));
+              || (famManager(fid) && changedOnly(['name', 'qty', 'unit', 'place', 'cat', 'expiry', 'low', 'updatedBy', 'updatedAt'])));
         allow delete: if famManager(fid);
       }
       match /fshopping/{id} {
