@@ -60,6 +60,7 @@ export function NotifySettings() {
               <Row title="นัดครอบครัว" sub="มีคนชวน คนตอบนัด เตือนคืนก่อนวันนัด"><Switch on={prefs.fEvents} onToggle={() => set('fEvents')} label="เตือนนัดครอบครัว" /></Row>
               <Row title="งานบ้าน" sub="มีคนฝากงาน และรายการงานวันนี้ตอนเช้า"><Switch on={prefs.fChores} onToggle={() => set('fChores')} label="เตือนงานบ้าน" /></Row>
               <Row title="ซื้อของ" sub="มีคนถามว่าใครผ่านร้านบ้าง"><Switch on={prefs.fShopping} onToggle={() => set('fShopping')} label="เตือนซื้อของ" /></Row>
+              <Row title="ของในบ้าน" sub="ตอนเช้า ถ้ามีของหมดอายุวันนี้หรือพรุ่งนี้"><Switch on={prefs.fPantry} onToggle={() => set('fPantry')} label="เตือนของใกล้หมดอายุ" /></Row>
               <Row title="ถึงบ้าน / ออกจากบ้าน" sub="คนในบ้านกดบอก"><Switch on={prefs.fPresence} onToggle={() => set('fPresence')} label="เตือนถึงบ้าน" /></Row>
               <Row title="วันสำคัญ" sub="ล่วงหน้า 3 วัน และในวันนั้น"><Switch on={prefs.fDates} onToggle={() => set('fDates')} label="เตือนวันสำคัญ" /></Row>
               <Row title="กระดานบ้าน" sub="กติกาใหม่ ข้อเสนอ คำขอบคุณถึงคุณ"><Switch on={prefs.fBoard} onToggle={() => set('fBoard')} label="เตือนกระดานบ้าน" /></Row>

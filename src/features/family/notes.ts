@@ -7,6 +7,7 @@ import { shortThai } from '../../lib/dates';
 import { readEntry } from '../mood/moods';
 import type { Note } from '../notify/events';
 import { choreFor, nextOccurrence, type ImportantDate, type Rotate } from './model';
+import { daysLeft } from './pantry';
 
 export type FamInfo = { id: string; name: string; members: string[]; names: Record<string, string>; status: string };
 const live = (f: FamInfo) => f.status === 'active' && f.members.length > 1;
@@ -120,5 +121,22 @@ export function familyExamNotes(item: { owner: string; title: string; private: b
   return f.members.filter((m) => m !== item.owner && f.roles?.[m] === 'admin').map((to) => ({
     to, kind: 'fEvents' as const, url: `/f/${f.id}/calendar`, tag: `fexam-${item.examId}-${f.id}`,
     title: `${tagOf(f)} พรุ่งนี้${nm(f, item.owner)}มีสอบ`, ...(!item.private && item.title ? { detail: item.title } : {}),
+  }));
+}
+
+/**
+ * Morning: things in the house that expire today or tomorrow (or already did), one note per adult.
+ * Kids don't get it. Works for a one-person house too.
+ */
+export function pantryMorningNotes(items: { name: string; qty: number; expiry?: string }[], f: FamInfo & { roles?: Record<string, string> }, todayKey: string): Note[] {
+  if (f.status !== 'active') return [];
+  const due = items.filter((i) => i.qty > 0 && i.expiry && daysLeft(i.expiry, todayKey) <= 1 && daysLeft(i.expiry, todayKey) >= -2)
+    .sort((a, b) => a.expiry!.localeCompare(b.expiry!));
+  if (!due.length) return [];
+  const when = (e: string) => { const d = daysLeft(e, todayKey); return d < 0 ? 'หมดแล้ว' : d === 0 ? 'วันนี้' : 'พรุ่งนี้'; };
+  const detail = due.slice(0, 6).map((i) => `${i.name} (${when(i.expiry!)})`).join(', ') + (due.length > 6 ? ` และอีก ${due.length - 6} อย่าง` : '');
+  return f.members.filter((m) => f.roles?.[m] !== 'child').map((to) => ({
+    to, kind: 'fPantry' as const, url: `/f/${f.id}/shopping?tab=pantry`, tag: `fpantry-${f.id}`,
+    title: `${tagOf(f)} ของใกล้หมดอายุ ${due.length} อย่าง`, detail,
   }));
 }

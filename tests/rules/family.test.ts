@@ -165,3 +165,24 @@ test('admins cannot set other people’s mood, presence or name', async () => {
   await assertFails(updateDoc(doc(as('P'), 'families/f1'), { 'presence.K': { s: 'home', at: 1 } }));
   await assertFails(updateDoc(doc(as('P'), 'families/f1'), { 'names.K': 'x' }));
 });
+
+test('pantry: everyone adds and taps −/+; kids cannot edit details or delete; outsiders see nothing', async () => {
+  const milk = { name: 'นมจืด', qty: 2, unit: 'กล่อง', place: 'fridge', expiry: '2026-12-14', low: 1, by: 'K', updatedBy: 'K' };
+  await assertSucceeds(setDoc(doc(as('K'), 'families/f1/fpantry/p1'), milk));
+  await assertFails(setDoc(doc(as('K'), 'families/f1/fpantry/p2'), { ...milk, by: 'P' }));
+  await assertFails(setDoc(doc(as('M'), 'families/f1/fpantry/p3'), { ...milk, by: 'M', updatedBy: 'M', qty: -1 }));
+  await assertFails(setDoc(doc(as('M'), 'families/f1/fpantry/p4'), { ...milk, by: 'M', updatedBy: 'M', place: 'roof' }));
+  await assertFails(setDoc(doc(as('M'), 'families/f1/fpantry/p5'), { ...milk, by: 'M', updatedBy: 'M', expiry: 'soon' }));
+  await assertFails(setDoc(doc(as('M'), 'families/f1/fpantry/p6'), { ...milk, by: 'M', updatedBy: 'M', secret: 1 }));
+  await assertFails(getDoc(doc(as('X'), 'families/f1/fpantry/p1')));
+  await assertSucceeds(getDoc(doc(as('M'), 'families/f1/fpantry/p1')));
+  // Kid: quantity only.
+  await assertSucceeds(updateDoc(doc(as('K'), 'families/f1/fpantry/p1'), { qty: 1, updatedBy: 'K' }));
+  await assertFails(updateDoc(doc(as('K'), 'families/f1/fpantry/p1'), { expiry: '2027-01-01', updatedBy: 'K' }));
+  await assertFails(updateDoc(doc(as('K'), 'families/f1/fpantry/p1'), { qty: 0, updatedBy: 'M' }));
+  await assertFails(deleteDoc(doc(as('K'), 'families/f1/fpantry/p1')));
+  // Adults: details and delete.
+  await assertSucceeds(updateDoc(doc(as('M'), 'families/f1/fpantry/p1'), { name: 'นมจืดเมจิ', expiry: '2026-12-20', low: 2, updatedBy: 'M' }));
+  await assertFails(updateDoc(doc(as('M'), 'families/f1/fpantry/p1'), { by: 'M', updatedBy: 'M' }));
+  await assertSucceeds(deleteDoc(doc(as('M'), 'families/f1/fpantry/p1')));
+});

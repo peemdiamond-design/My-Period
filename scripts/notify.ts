@@ -14,7 +14,7 @@ import {
   type CoupleInfo, type Note, type Prefs,
 } from '../src/features/notify/events';
 import {
-  familyExamNotes, choreAssignedNotes, choreMorningNotes, dateNotes, eventNotes, eventReminderNotes, familyMoodNotes, familyThanksNote,
+  familyExamNotes, pantryMorningNotes, choreAssignedNotes, choreMorningNotes, dateNotes, eventNotes, eventReminderNotes, familyMoodNotes, familyThanksNote,
   presenceNotes, ruleNotes, shopPingNotes, suggestionNotes, type FamInfo,
 } from '../src/features/family/notes';
 
@@ -153,11 +153,15 @@ async function main() {
   // Family morning: today's chores per person and important dates (3 days before / on the day).
   let famMorning: string | undefined = state.famMorning;
   if (bkk.getUTCHours() >= REMINDER_HOUR && famMorning !== bkkDay) {
-    const [chores, dates] = await Promise.all([db.collectionGroup('fchores').get(), db.collectionGroup('fdates').get()]);
+    const [chores, dates, pantry] = await Promise.all([db.collectionGroup('fchores').get(), db.collectionGroup('fdates').get(), db.collectionGroup('fpantry').get()]);
     const byFam = new Map<string, never[]>();
     for (const d of chores.docs) { const fid = d.ref.parent.parent?.id; if (fid) byFam.set(fid, [...(byFam.get(fid) ?? []), { id: d.id, ...d.data() } as never]); }
     for (const [fid, list] of byFam) { const f = await famById(fid); if (f) for (const n of choreMorningNotes(list, f, bkkDay)) add(n); }
     for (const d of dates.docs) { const f = await famOf(d); if (f) for (const n of dateNotes({ id: d.id, ...d.data() } as never, f, bkkDay)) add(n); }
+    // Pantry: things expiring today/tomorrow, one note per family for its adults.
+    const pantryBy = new Map<string, never[]>();
+    for (const d of pantry.docs) { const fid = d.ref.parent.parent?.id; if (fid) pantryBy.set(fid, [...(pantryBy.get(fid) ?? []), d.data() as never]); }
+    for (const [fid, list] of pantryBy) { const f = await famById(fid); if (f) for (const n of pantryMorningNotes(list, f as never, bkkDay)) add(n); }
     famMorning = bkkDay;
   }
   // Family evening: events tomorrow.

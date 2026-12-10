@@ -1,4 +1,4 @@
-import { familyExamNotes, choreAssignedNotes, choreMorningNotes, dateNotes, eventNotes, eventReminderNotes, familyThanksNote, presenceNotes, ruleNotes, suggestionNotes, type FamInfo } from './notes';
+import { pantryMorningNotes, familyExamNotes, choreAssignedNotes, choreMorningNotes, dateNotes, eventNotes, eventReminderNotes, familyThanksNote, presenceNotes, ruleNotes, suggestionNotes, type FamInfo } from './notes';
 
 const f: FamInfo = { id: 'f1', name: 'บ้านเรา', members: ['P', 'M', 'K'], names: { P: 'พ่อ', M: 'แม่', K: 'น้อง' }, status: 'active' };
 const ev = { id: 'e1', title: 'กินข้าว', date: '2026-12-12', start: '18:00', by: 'M', rsvp: { M: 'yes', K: 'no' } as Record<string, string>, createdAt: 150 };
@@ -59,4 +59,17 @@ test('exam the evening before goes to admins only, and only if the student share
   expect(familyExamNotes(exam, { ...fam, examShare: {} }, '2026-12-11')).toEqual([]);
   expect(familyExamNotes({ ...exam, private: true }, fam, '2026-12-11')[0].detail).toBeUndefined();
   expect(familyExamNotes({ ...exam, examId: undefined }, fam, '2026-12-11')).toEqual([]);
+});
+
+test('pantry: morning note to adults for things expiring today/tomorrow (not kids, not used up)', () => {
+  const fam = { ...f, roles: { P: 'admin', M: 'member', K: 'child' } };
+  const items = [
+    { name: 'นมจืด', qty: 1, expiry: '2026-12-11' }, { name: 'ขนมปัง', qty: 1, expiry: '2026-12-12' },
+    { name: 'ไข่', qty: 6, expiry: '2026-12-20' }, { name: 'โยเกิร์ต', qty: 0, expiry: '2026-12-11' }, { name: 'ข้าวสาร', qty: 1 },
+  ];
+  const n = pantryMorningNotes(items, fam, '2026-12-11');
+  expect(n.map((x) => x.to)).toEqual(['P', 'M']);
+  expect(n[0]).toMatchObject({ kind: 'fPantry', title: '[บ้านเรา] ของใกล้หมดอายุ 2 อย่าง', detail: 'นมจืด (วันนี้), ขนมปัง (พรุ่งนี้)' });
+  expect(pantryMorningNotes(items, fam, '2026-12-01')).toEqual([]);
+  expect(pantryMorningNotes(items, { ...fam, status: 'ended' }, '2026-12-11')).toEqual([]);
 });
