@@ -127,3 +127,16 @@ Phases 2–4 may land as one PR if review stays manageable.
 ## Left to the builder
 - Exact copy and layout within the existing design system.
 - How the Notify query windows work for each kind. Follow the existing `updatedAt` / `createdAt` / `deliverAt` pattern.
+
+## As built (2026-12-10)
+Differences from the plan above:
+- **Subcollection names:** prefixed with `f` (`fevents`, `fchores`, `fshopping`, `fpings`, `fdates`, `frules`, `fsuggestions`, `fthanks`). The notifier's collection-group queries (`thanks`, `appointments`, ...) then never mix couple and family data.
+- **Chore ticks:** written as `doneLog.{day}` plus `doneDay`, so rules can check that only that day changed and that it names the caller.
+- **Invites:** reusable by anyone holding the code until they expire (7 days), or until the admin cancels them.
+- **RSVP notes:** the creator gets "มีคนตอบนัด · ไป N คน", not who changed their answer, because the notifier can't see the diff.
+- **Mood in families:** uses the existing "mood" switch, not a new one.
+- **Deferred:**
+  - a child's exam sharing to the family (`shareExamsWithFamily`)
+  - per-family cycle sharing
+  - the child join approval step. An admin already chooses the child role when making the invite, which is the approval.
+- **Known lag:** someone removed from a family can still read the remover's busy times until the remover's app next opens and rewrites `people/{uid}.viewers`. The same applies the other way round.

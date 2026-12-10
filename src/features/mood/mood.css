@@ -42,3 +42,9 @@
   .mood-emo .face, .mood-emo .p, .mood-pop { animation: none !important; }
   .mood-emo .p { opacity: 0; }
 }
+
+/* Families: smaller faces so 3 fit per row. */
+.mood-compact .mood-emo { width: 5rem; height: 5rem; }
+.mood-compact .mood-emo .face { font-size: 3rem; }
+.mood-compact .mood-emo .shadow { width: 2.5rem; margin-left: -1.25rem; bottom: .2rem; }
+.mood-compact .mood-emo .p { font-size: .9rem; }

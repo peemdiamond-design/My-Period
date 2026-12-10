@@ -13,6 +13,10 @@ import {
   agreementNote, apptNote, complaintNote, cycleNote, DEFAULT_PREFS, examNote, moodNotes, render, splitTokens, thanksNote, wants,
   type CoupleInfo, type Note, type Prefs,
 } from '../src/features/notify/events';
+import {
+  choreAssignedNotes, choreMorningNotes, dateNotes, eventNotes, eventReminderNotes, familyMoodNotes, familyThanksNote,
+  presenceNotes, ruleNotes, shopPingNotes, suggestionNotes, type FamInfo,
+} from '../src/features/family/notes';
 
 // Keyless by default: GitHub OIDC → Workload Identity Federation → firebase-adminsdk service account
 // (google-github-actions/auth sets GOOGLE_APPLICATION_CREDENTIALS). A JSON key still works if provided.
@@ -24,6 +28,8 @@ const messaging = getMessaging();
 
 const MAX_LOOKBACK = 60 * 60_000;          // never replay more than an hour after an outage
 const REMINDER_HOUR = 8;                    // Asia/Bangkok
+const EVENING_HOUR = 18;                    // family events tomorrow
+const ms = (v: unknown): number => (v instanceof Timestamp ? v.toMillis() : typeof v === 'number' ? v : 0);
 const bangkok = (ms: number) => new Date(ms + 7 * 3600_000); // read with getUTC* only
 
 async function main() {
@@ -90,6 +96,68 @@ async function main() {
     examDay = bkkDay;
   }
 
+  // ---- Family mode (families/{fid}/f*) ----
+  const fams = new Map<string, (FamInfo & Record<string, unknown>) | null>();
+  async function famById(fid: string) {
+    if (!fams.has(fid)) {
+      const d = (await db.doc(`families/${fid}`).get()).data();
+      fams.set(fid, d ? { id: fid, name: d.name ?? '', members: d.members ?? [], names: d.names ?? {}, status: d.status, ...d } : null);
+    }
+    return fams.get(fid) ?? null;
+  }
+  const famOf = (doc: DocumentSnapshot) => { const p = doc.ref.parent.parent; return p ? famById(p.id) : Promise.resolve(null); };
+  const ts = (x: number) => Timestamp.fromMillis(x);
+  const [fNew, fRsvp, fChores, fPings, fRules, fSugs, fThanks, fFamPresence, fFamMood] = await Promise.all([
+    db.collectionGroup('fevents').where('createdAt', '>', ts(since)).where('createdAt', '<=', ts(now)).get(),
+    db.collectionGroup('fevents').where('rsvpAt', '>', ts(since)).where('rsvpAt', '<=', ts(now)).get(),
+    db.collectionGroup('fchores').where('updatedAt', '>', ts(since)).where('updatedAt', '<=', ts(now)).get(),
+    db.collectionGroup('fpings').where('createdAt', '>', ts(since)).where('createdAt', '<=', ts(now)).get(),
+    db.collectionGroup('frules').where('updatedAt', '>', ts(since)).where('updatedAt', '<=', ts(now)).get(),
+    db.collectionGroup('fsuggestions').where('deliverAt', '>', ts(since)).where('deliverAt', '<=', ts(now)).get(),
+    db.collectionGroup('fthanks').where('createdAt', '>', ts(since)).where('createdAt', '<=', ts(now)).get(),
+    db.collection('families').where('presenceAt', '>', since).where('presenceAt', '<=', now).get(),
+    db.collection('families').where('moodAt', '>', since).where('moodAt', '<=', now).get(),
+  ]);
+  const evOf = (d: DocumentSnapshot) => { const x = d.data() ?? {}; return { id: d.id, title: x.title, date: x.date, start: x.start, by: x.by, rsvp: x.rsvp ?? {}, createdAt: ms(x.createdAt), rsvpAt: ms(x.rsvpAt) }; };
+  const seenEv = new Set<string>();
+  for (const d of [...fNew.docs, ...fRsvp.docs]) {
+    if (seenEv.has(d.ref.path)) continue; seenEv.add(d.ref.path);
+    const f = await famOf(d); if (f) for (const n of eventNotes(evOf(d), f, since, now)) add(n);
+  }
+  for (const d of fChores.docs) {
+    const f = await famOf(d); const x = d.data();
+    if (f) for (const n of choreAssignedNotes({ id: d.id, title: x.title, assignees: x.assignees ?? [], rotate: x.rotate ?? 'none', startKey: x.startKey, doneLog: x.doneLog ?? {}, by: x.by, updatedAt: ms(x.updatedAt) }, f, since, now, bkkDay)) add(n);
+  }
+  for (const d of fPings.docs) {
+    const f = await famOf(d); if (!f) continue;
+    const open = await db.collection(`families/${f.id}/fshopping`).where('done', '==', false).count().get();
+    for (const n of shopPingNotes(d.data() as never, f, open.data().count)) add(n);
+  }
+  for (const d of fRules.docs) { const f = await famOf(d); const x = d.data(); if (f) for (const n of ruleNotes({ id: d.id, text: x.text, by: x.by, votes: x.votes ?? [], status: x.status, updatedAt: ms(x.updatedAt) }, f, since, now)) add(n); }
+  for (const d of fSugs.docs) { const f = await famOf(d); if (f) for (const n of suggestionNotes(d.data() as never, f)) add(n); }
+  for (const d of fThanks.docs) { const f = await famOf(d); if (f) add(familyThanksNote(d.data() as never, f)); }
+  for (const d of fFamPresence.docs) { const f = await famById(d.id); if (f) for (const n of presenceNotes(f as never, since, now)) add(n); }
+  for (const d of fFamMood.docs) { const f = await famById(d.id); if (f) for (const n of familyMoodNotes(f as never, since, now)) add(n); }
+
+  // Family morning: today's chores per person and important dates (3 days before / on the day).
+  let famMorning: string | undefined = state.famMorning;
+  if (bkk.getUTCHours() >= REMINDER_HOUR && famMorning !== bkkDay) {
+    const [chores, dates] = await Promise.all([db.collectionGroup('fchores').get(), db.collectionGroup('fdates').get()]);
+    const byFam = new Map<string, never[]>();
+    for (const d of chores.docs) { const fid = d.ref.parent.parent?.id; if (fid) byFam.set(fid, [...(byFam.get(fid) ?? []), { id: d.id, ...d.data() } as never]); }
+    for (const [fid, list] of byFam) { const f = await famById(fid); if (f) for (const n of choreMorningNotes(list, f, bkkDay)) add(n); }
+    for (const d of dates.docs) { const f = await famOf(d); if (f) for (const n of dateNotes({ id: d.id, ...d.data() } as never, f, bkkDay)) add(n); }
+    famMorning = bkkDay;
+  }
+  // Family evening: events tomorrow.
+  let famEvening: string | undefined = state.famEvening;
+  if (bkk.getUTCHours() >= EVENING_HOUR && famEvening !== bkkDay) {
+    const tomorrow = addDaysKey(bkkDay, 1);
+    const evs = await db.collectionGroup('fevents').where('date', '==', tomorrow).get();
+    for (const d of evs.docs) { const f = await famOf(d); if (f) for (const n of eventReminderNotes(evOf(d), f, tomorrow)) add(n); }
+    famEvening = bkkDay;
+  }
+
   let sent = 0, dropped = 0;
   const prefsCache = new Map<string, { prefs: Prefs; tokens: string[] }>();
   for (const n of notes) {
@@ -119,7 +187,7 @@ async function main() {
     }
   }
 
-  await stateRef.set({ lastRun: now, cycleSent, ...(examDay ? { examDay } : {}) }, { merge: false });
+  await stateRef.set({ lastRun: now, cycleSent, ...(examDay ? { examDay } : {}), ...(famMorning ? { famMorning } : {}), ...(famEvening ? { famEvening } : {}) }, { merge: false });
   console.log(`notes=${notes.length} sent=${sent} droppedTokens=${dropped}`);
 }
 

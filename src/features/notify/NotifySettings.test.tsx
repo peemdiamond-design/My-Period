@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import { newProfile } from '../auth/profile';
+import { DEFAULT_PREFS } from './events';
 
 let support = 'ok';
 let on = false;
@@ -31,7 +32,7 @@ test('turning on asks permission for this device; categories save to the profile
   await flush();
   expect(enablePush).toHaveBeenCalledWith('u1');
   fireEvent.click(screen.getByRole('switch', { name: 'เตือนเรื่องนัด' }));
-  expect(update).toHaveBeenCalledWith('u1', { notify: { appts: false, us: true, cycle: false, mood: true, details: false } });
+  expect(update).toHaveBeenCalledWith('u1', { notify: { ...DEFAULT_PREFS, appts: false } });
   // The cycle reminder is only offered to people tracking their cycle.
   expect(screen.queryByRole('switch', { name: 'เตือนรอบเดือน' })).toBeNull();
 });

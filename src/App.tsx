@@ -25,6 +25,15 @@ import { AppStatus } from './features/admin/AppStatus';
 import { pingLastSeen } from './features/admin/lastSeen';
 import { syncPush } from './features/notify/push';
 import { PeopleSync } from './features/calendar/PeopleSync';
+import { FamilyProvider } from './features/family/FamilyProvider';
+import { FamilyHomePage } from './features/family/FamilyHomePage';
+import { FamilyCalendarPage } from './features/family/FamilyCalendarPage';
+import { FamilyEventsPage } from './features/family/FamilyEventsPage';
+import { ChoresPage } from './features/family/ChoresPage';
+import { ShoppingPage } from './features/family/ShoppingPage';
+import { BoardPage } from './features/family/BoardPage';
+import { FamilySettingsPage } from './features/family/FamilySettingsPage';
+import { NewFamilyPage } from './features/family/NewFamilyPage';
 
 // Admin code stays out of everyone else's bundle.
 const AdminPage = lazy(() => import('./features/admin/AdminPage'));
@@ -59,6 +68,7 @@ function Gate() {
       <ToastProvider>
         <CycleProvider>
           <CoupleProvider>
+          <FamilyProvider>
             <ThemeFromProfile />
             <PeopleSync />
             <CycleShareSync />
@@ -78,9 +88,19 @@ function Gate() {
                 <Route path="privacy" element={<PrivacyPage />} />
                 <Route path="admin/*" element={<Suspense fallback={<Splash />}><AdminPage /></Suspense>} />
                 <Route path="join/:code" element={<PairPage />} />
+                <Route path="family/new" element={<NewFamilyPage />} />
+                <Route path="fjoin/:code" element={<NewFamilyPage />} />
+                <Route path="f/:fid" element={<FamilyHomePage />} />
+                <Route path="f/:fid/calendar" element={<FamilyCalendarPage />} />
+                <Route path="f/:fid/events" element={<FamilyEventsPage />} />
+                <Route path="f/:fid/chores" element={<ChoresPage />} />
+                <Route path="f/:fid/shopping" element={<ShoppingPage />} />
+                <Route path="f/:fid/board" element={<BoardPage />} />
+                <Route path="f/:fid/settings" element={<FamilySettingsPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
             </Routes>
+          </FamilyProvider>
           </CoupleProvider>
         </CycleProvider>
       </ToastProvider>

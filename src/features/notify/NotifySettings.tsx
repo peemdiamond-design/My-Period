@@ -56,6 +56,13 @@ export function NotifySettings() {
               <Row title="นัด" sub="แฟนชวนนัด ตอบรับ เสนอเวลาใหม่"><Switch on={prefs.appts} onToggle={() => set('appts')} label="เตือนเรื่องนัด" /></Row>
               <Row title="เรื่องของเรา" sub="กล่องบ่น ข้อตกลง คำขอบคุณ"><Switch on={prefs.us} onToggle={() => set('us')} label="เตือนเรื่องของเรา" /></Row>
               <Row title="อารมณ์แฟน" sub="แฟนเปลี่ยนอีโมจิบอกอารมณ์ในหน้าหลัก"><Switch on={prefs.mood} onToggle={() => set('mood')} label="เตือนอารมณ์แฟน" /></Row>
+              <p className="pt-3 text-xs font-bold text-muted">บ้านเรา (ทุกบ้านที่คุณอยู่)</p>
+              <Row title="นัดครอบครัว" sub="มีคนชวน คนตอบนัด เตือนคืนก่อนวันนัด"><Switch on={prefs.fEvents} onToggle={() => set('fEvents')} label="เตือนนัดครอบครัว" /></Row>
+              <Row title="งานบ้าน" sub="มีคนฝากงาน และรายการงานวันนี้ตอนเช้า"><Switch on={prefs.fChores} onToggle={() => set('fChores')} label="เตือนงานบ้าน" /></Row>
+              <Row title="ซื้อของ" sub="มีคนถามว่าใครผ่านร้านบ้าง"><Switch on={prefs.fShopping} onToggle={() => set('fShopping')} label="เตือนซื้อของ" /></Row>
+              <Row title="ถึงบ้าน / ออกจากบ้าน" sub="คนในบ้านกดบอก"><Switch on={prefs.fPresence} onToggle={() => set('fPresence')} label="เตือนถึงบ้าน" /></Row>
+              <Row title="วันสำคัญ" sub="ล่วงหน้า 3 วัน และในวันนั้น"><Switch on={prefs.fDates} onToggle={() => set('fDates')} label="เตือนวันสำคัญ" /></Row>
+              <Row title="กระดานบ้าน" sub="กติกาใหม่ ข้อเสนอ คำขอบคุณถึงคุณ"><Switch on={prefs.fBoard} onToggle={() => set('fBoard')} label="เตือนกระดานบ้าน" /></Row>
               {profile.cycleEnabled && <Row title="เตือนรอบเดือน" sub="ก่อนถึงกำหนด 2 วัน และวันที่คาดว่ามา"><Switch on={prefs.cycle} onToggle={() => set('cycle')} label="เตือนรอบเดือน" /></Row>}
               <Row title="แสดงรายละเอียดบนหน้าจอล็อก" sub="ปิดไว้ = ขึ้นแค่ข้อความกลางๆ เช่น “พีมชวนนัด” · กล่องบ่นและรอบเดือนไม่แสดงเนื้อหาเสมอ">
                 <Switch on={prefs.details} onToggle={() => set('details')} label="แสดงรายละเอียดบนหน้าจอล็อก" />

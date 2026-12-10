@@ -186,6 +186,173 @@ service cloud.firestore {
       }
     }
 
+    // ---- Family mode (บ้านเรา). Subcollections are prefixed with f so collection-group queries never mix with couples. ----
+    function famPath(fid) { return /databases/$(database)/documents/families/$(fid); }
+    function fam(fid) { return get(famPath(fid)).data; }
+    function inFam(fid) { return signedIn() && me() in fam(fid).members; }
+    function famLive(fid) { return inFam(fid) && fam(fid).status == 'active'; }
+    function famRole(fid) { return fam(fid).roles.get(me(), 'member'); }
+    function famAdmin(fid) { return famLive(fid) && famRole(fid) == 'admin'; }
+    function famManager(fid) { return famLive(fid) && famRole(fid) != 'child'; }
+    function shortText(x, n) { return x is string && x.size() > 0 && x.size() <= n; }
+    function ownKeyOnly(field) {
+      return !(field in changed())
+        || request.resource.data[field].diff(resource.data.get(field, {})).affectedKeys().hasOnly([me()]);
+    }
+    function famInviteAt(code) { return /databases/$(database)/documents/familyInvites/$(code); }
+
+    match /families/{fid} {
+      allow read: if signedIn() && me() in resource.data.members;
+
+      // The creator starts as the only member and admin.
+      allow create: if signedIn()
+        && request.resource.data.members == [me()]
+        && request.resource.data.roles.keys().hasOnly([me()]) && request.resource.data.roles[me()] == 'admin'
+        && request.resource.data.createdBy == me()
+        && request.resource.data.status == 'active'
+        && shortText(request.resource.data.name, 40)
+        && request.resource.data.keys().hasOnly(['name', 'members', 'roles', 'names', 'photos', 'status', 'createdBy', 'createdAt'])
+        && request.resource.data.names.keys().hasOnly([me()])
+        && request.resource.data.photos.keys().hasOnly([me()]);
+
+      allow update: if signedIn() && resource.data.status == 'active' && request.resource.data.members.size() <= 8 && (
+        // Join with a live invite for this family: add only myself, with the invite's role.
+        (!(me() in resource.data.members)
+          && changedOnly(['members', 'roles', 'names', 'photos', 'joinCode'])
+          && request.resource.data.members.toSet().difference(resource.data.members.toSet()).hasOnly([me()])
+          && resource.data.members.toSet().difference(request.resource.data.members.toSet()).size() == 0
+          && exists(famInviteAt(request.resource.data.joinCode))
+          && get(famInviteAt(request.resource.data.joinCode)).data.fid == fid
+          && get(famInviteAt(request.resource.data.joinCode)).data.expiresAt > request.time
+          && request.resource.data.roles[me()] == get(famInviteAt(request.resource.data.joinCode)).data.role
+          && request.resource.data.roles.diff(resource.data.roles).affectedKeys().hasOnly([me()])
+          && ownKeyOnly('names') && ownKeyOnly('photos'))
+        // Leave: remove only myself (an admin can't leave others without an admin unless they're the last).
+        || (me() in resource.data.members
+          && changedOnly(['members', 'roles', 'names', 'photos', 'moods', 'presence', 'status'])
+          && resource.data.members.toSet().difference(request.resource.data.members.toSet()).hasOnly([me()])
+          && request.resource.data.members.toSet().difference(resource.data.members.toSet()).size() == 0
+          && !(me() in request.resource.data.members)
+          && !(me() in request.resource.data.roles)
+          && (resource.data.roles.get(me(), 'member') == 'admin' || request.resource.data.roles.diff(resource.data.roles).affectedKeys().hasOnly([me()]))
+          && ownKeyOnly('names') && ownKeyOnly('photos') && ownKeyOnly('moods') && ownKeyOnly('presence')
+          && (request.resource.data.status == 'active' || (request.resource.data.status == 'ended' && request.resource.data.members.size() == 0))
+          && (request.resource.data.members.size() == 0 || request.resource.data.roles.values().hasAny(['admin'])))
+        // My own card, mood and home/away.
+        || (me() in resource.data.members
+          && changedOnly(['names', 'photos', 'moods', 'moodAt', 'presence', 'presenceAt'])
+          && ownKeyOnly('names') && ownKeyOnly('photos') && ownKeyOnly('moods') && ownKeyOnly('presence')
+          && (!('moods' in changed()) || validMood(request.resource.data.moods[me()]))
+          && (!('presence' in changed()) || (request.resource.data.presence[me()].s in ['home', 'out'] && request.resource.data.presence[me()].at is int))
+          && (!('moodAt' in changed()) || request.resource.data.moodAt is int)
+          && (!('presenceAt' in changed()) || request.resource.data.presenceAt is int))
+        // Admin: rename, change roles, remove members (never adds anyone), keep at least one admin.
+        || (me() in resource.data.members && resource.data.roles.get(me(), 'member') == 'admin'
+          && changedOnly(['name', 'roles', 'members', 'names', 'photos', 'moods', 'presence'])
+          && shortText(request.resource.data.name, 40)
+          && request.resource.data.members.toSet().difference(resource.data.members.toSet()).size() == 0
+          && request.resource.data.roles.keys().toSet().difference(request.resource.data.members.toSet()).size() == 0
+          && request.resource.data.roles.values().hasAny(['admin'])
+          && request.resource.data.roles.values().toSet().hasOnly(['admin', 'member', 'child']))
+      );
+      allow delete: if false;
+
+      match /fevents/{id} {
+        allow read: if inFam(fid);
+        allow create: if famLive(fid) && request.resource.data.by == me() && shortText(request.resource.data.title, 80)
+          && request.resource.data.rsvp.keys().hasOnly([me()]);
+        // The creator edits everything; anyone else may only set their own RSVP.
+        allow update: if famLive(fid) && request.resource.data.by == resource.data.by && (
+          (resource.data.by == me() && shortText(request.resource.data.title, 80))
+          || (changedOnly(['rsvp', 'rsvpAt']) && ownKeyOnly('rsvp')
+              && request.resource.data.rsvp[me()] in ['yes', 'no', 'maybe']));
+        allow delete: if famLive(fid) && (resource.data.by == me() || famRole(fid) == 'admin');
+      }
+
+      match /fchores/{id} {
+        allow read: if inFam(fid);
+        allow create: if famManager(fid) && request.resource.data.by == me() && shortText(request.resource.data.title, 60)
+          && request.resource.data.rotate in ['none', 'daily', 'weekly'] && request.resource.data.doneLog.size() == 0;
+        allow update: if famLive(fid) && request.resource.data.by == resource.data.by && (
+          (famRole(fid) != 'child' && shortText(request.resource.data.title, 60) && request.resource.data.rotate in ['none', 'daily', 'weekly'])
+          // Anyone ticks a day (doneDay) as done by themself, or un-ticks their own tick.
+          || (changedOnly(['doneLog', 'doneDay', 'doneAt'])
+              && request.resource.data.doneDay is string
+              && request.resource.data.doneLog.diff(resource.data.doneLog).affectedKeys().hasOnly([request.resource.data.doneDay])
+              && (request.resource.data.doneLog.get(request.resource.data.doneDay, '') == me()
+                  || (!(request.resource.data.doneDay in request.resource.data.doneLog)
+                      && resource.data.doneLog.get(request.resource.data.doneDay, '') == me()))));
+        allow delete: if famManager(fid);
+      }
+
+      match /fshopping/{id} {
+        allow read: if inFam(fid);
+        allow create: if famLive(fid) && request.resource.data.by == me() && shortText(request.resource.data.text, 80) && request.resource.data.done == false;
+        allow update: if famLive(fid) && changedOnly(['done', 'doneBy', 'doneAt'])
+          && (request.resource.data.done == false || request.resource.data.doneBy == me());
+        allow delete: if famLive(fid);
+      }
+
+      match /fpings/{id} {
+        allow read: if inFam(fid);
+        allow create: if famLive(fid) && request.resource.data.by == me() && request.resource.data.kind == 'shop';
+        allow update, delete: if false;
+      }
+
+      match /fdates/{id} {
+        allow read: if inFam(fid);
+        allow create, update: if famManager(fid) && request.resource.data.by == me() && shortText(request.resource.data.title, 40)
+          && request.resource.data.monthDay.matches('^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+          && request.resource.data.kind in ['birthday', 'anniversary', 'other'];
+        allow delete: if famManager(fid);
+      }
+
+      match /frules/{id} {
+        allow read: if inFam(fid);
+        allow create: if famManager(fid) && request.resource.data.by == me() && shortText(request.resource.data.text, 120)
+          && request.resource.data.votes == [me()]
+          && ((fam(fid).members.size() <= 2 && request.resource.data.status == 'active')
+              || (fam(fid).members.size() > 2 && request.resource.data.status == 'proposed'));
+        // Vote: add only myself; turns active once half the family (rounded up) agreed.
+        allow update: if famLive(fid) && changedOnly(['votes', 'status', 'updatedAt']) && onlyAddsMe('votes')
+          && (request.resource.data.status == resource.data.status
+              || (request.resource.data.status == 'active'
+                  && request.resource.data.votes.size() * 2 >= fam(fid).members.size()));
+        allow delete: if famLive(fid) && (resource.data.by == me() || famRole(fid) == 'admin');
+      }
+
+      // Suggestions may be anonymous: then no author is stored, only a private owner marker is kept in users/{uid}.
+      match /fsuggestions/{id} {
+        allow read: if inFam(fid) && (resource.data.deliverAt <= request.time || resource.data.get('author', '') == me());
+        allow create: if famLive(fid) && shortText(request.resource.data.text, 500)
+          && request.resource.data.deliverAt is timestamp
+          && request.resource.data.keys().hasOnly(['text', 'author', 'deliverAt', 'createdAt'])
+          && (!('author' in request.resource.data) || request.resource.data.author == me());
+        allow delete: if famLive(fid) && (resource.data.get('author', '') == me() || famRole(fid) == 'admin');
+      }
+
+      match /fthanks/{id} {
+        allow read: if inFam(fid);
+        allow create: if famLive(fid) && request.resource.data.from == me() && request.resource.data.to != me()
+          && request.resource.data.to in fam(fid).members && shortText(request.resource.data.text, 200);
+        allow delete: if famLive(fid) && resource.data.from == me();
+      }
+    }
+
+    // Family invites: made by an admin for a role, valid for up to 7 days. The code is the secret.
+    match /familyInvites/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.by == me()
+        && request.resource.data.role in ['member', 'child', 'admin']
+        && exists(famPath(request.resource.data.fid))
+        && famAdmin(request.resource.data.fid)
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt <= request.time + duration.value(8, 'd');
+      allow delete: if signedIn() && resource.data.by == me();
+    }
+
     // ---- Admin mode. Admins get these paths only: never users/**, couples/** or invites/**. ----
 
     // App-wide switches (banner, maintenance, min build). Readable before sign-in.

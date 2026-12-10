@@ -10,6 +10,8 @@ vi.mock('../auth/AuthProvider', () => ({ useAuth: () => ({ user: { uid: 'A' }, p
 vi.mock('../couple/CoupleProvider', () => ({ useCouple: () => ({ couple: { id: 'c1', members: ['A', 'B'], names: { A: 'พีม', B: 'มิว' }, photos: {}, since: null, status: 'active', moods }, partnerId: 'B', partnerName: 'มิว' }) }));
 vi.mock('../couple/coupleRepo', () => ({ coupleRepo: { setMyMood: (...a: unknown[]) => setMyMood(...(a as [])) } }));
 vi.mock('../auth/profileRepo', () => ({ profileRepo: { update: (...a: unknown[]) => update(...(a as [])) } }));
+vi.mock('../family/FamilyProvider', () => ({ useFamilies: () => ({ families: [], loading: false, byId: () => null }), readMode: () => 'couple', saveMode: () => {} }));
+vi.mock('../family/familyRepo', () => ({ familyRepo: {} }));
 vi.mock('../../ui/Toast', () => ({ useToast: () => () => {} }));
 // jsdom has no <dialog> methods.
 HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
