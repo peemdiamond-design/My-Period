@@ -23,6 +23,8 @@ import { useAgreements, useComplaints, useThanks } from '../us/usRepo';
 import { Button, Card, cx, Pill, RowLink, Section } from '../../ui/primitives';
 import { TogetherCard } from './TogetherCard';
 import { MoodCard } from '../mood/MoodCard';
+import { ModeBar } from '../family/ModeBar';
+import { ModeRedirect } from '../family/ModeRedirect';
 
 function Avatar({ name, photo, tone }: { name: string; photo?: string | null; tone: 'me' | 'her' }) {
   return photo
@@ -62,6 +64,8 @@ export function HomePage() {
 
   return (
     <>
+      <ModeRedirect />
+      <ModeBar />
       <header className="flex items-center justify-between">
         <div>
           <p className="text-xs text-muted">{greeting()} · {THAI_WEEKDAYS[t.getDay()]} {shortThai(tk)}</p>

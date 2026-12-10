@@ -11,7 +11,7 @@ export type Profile = {
   /** True once we've asked whether they want to track their cycle. */
   cycleAsked: boolean;
   /** Which phone notifications to send (only used once a device opted in). */
-  notify?: { appts: boolean; us: boolean; cycle: boolean; details: boolean; mood?: boolean };
+  notify?: { appts: boolean; us: boolean; cycle: boolean; details: boolean } & Partial<Record<'mood' | 'fEvents' | 'fChores' | 'fShopping' | 'fPresence' | 'fDates' | 'fBoard', boolean>>;
   /** Mood emoji swaps: { [moodId]: emoji } (see features/mood). */
   moodEmoji?: Record<string, string>;
   /** 'people' once my busy times were moved to people/{uid}/busy (see busyRepo.migrateFromCouple). */

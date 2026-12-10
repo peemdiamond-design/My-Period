@@ -21,6 +21,8 @@ vi.mock('../cycle/cycleRepo', () => ({ cycleRepo: {} }));
 vi.mock('../calendar/useOccurrences', () => ({ useOccurrences: () => [] }));
 vi.mock('../appointments/apptRepo', () => ({ useAppointments: () => appts }));
 vi.mock('../us/usRepo', () => ({ useComplaints: () => [], useThanks: () => [], useAgreements: () => [] }));
+vi.mock('../family/FamilyProvider', () => ({ useFamilies: () => ({ families: [], loading: false, byId: () => null }), readMode: () => 'couple', saveMode: () => {} }));
+vi.mock('../family/familyRepo', () => ({ familyRepo: {} }));
 vi.mock('../../ui/Toast', () => ({ useToast: () => () => {} }));
 
 const { HomePage } = await import('./HomePage');

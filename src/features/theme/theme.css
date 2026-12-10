@@ -88,3 +88,25 @@ input[type='time']::-webkit-date-and-time-value {
   text-align: left;
   min-height: 1.5em;
 }
+
+/* Family mode (บ้านเรา): brick orange + leaf green, same structure as the couple theme. */
+.mode-family {
+  --hero: linear-gradient(135deg, #E9774A, #F2B84B);
+  --accent: #C8552B;
+  --pill-bg: #FCE6D9;
+  --pill-ink: #A9441F;
+  --both: #4E9A5B;
+  --her: #D5ECD2;
+  --her-mark: #4E9A5B;
+}
+.dark .mode-family {
+  --hero: linear-gradient(135deg, #F0A36B, #9CCB7A);
+  --hero-ink: #23170F;
+  --accent: #F3A877;
+  --on-accent: #23170F;
+  --pill-bg: rgba(243, 168, 119, .18);
+  --pill-ink: #F7C29E;
+  --both: #9CCB7A;
+  --her: rgba(156, 203, 122, .30);
+  --her-mark: #9CCB7A;
+}

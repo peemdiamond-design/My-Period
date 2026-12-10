@@ -9,9 +9,13 @@ import { shortThai } from '../../lib/dates';
 import type { CycleModel } from '../cycle/model';
 import { readEntry } from '../mood/moods';
 
-export type Kind = 'appts' | 'us' | 'cycle' | 'mood';
-export type Prefs = { appts: boolean; us: boolean; cycle: boolean; mood: boolean; details: boolean };
-export const DEFAULT_PREFS: Prefs = { appts: true, us: true, cycle: false, mood: true, details: false };
+/** Couple kinds, then family kinds (f*). Each has its own on/off switch. */
+export type Kind = 'appts' | 'us' | 'cycle' | 'mood' | 'fEvents' | 'fChores' | 'fShopping' | 'fPresence' | 'fDates' | 'fBoard';
+export type Prefs = Record<Kind, boolean> & { details: boolean };
+export const DEFAULT_PREFS: Prefs = {
+  appts: true, us: true, cycle: false, mood: true, details: false,
+  fEvents: true, fChores: true, fShopping: true, fPresence: true, fDates: true, fBoard: true,
+};
 
 export type CoupleInfo = { id: string; members: string[]; names: Record<string, string>; status: string };
 export type Note = { to: string; kind: Kind; title: string; url: string; tag: string; detail?: string };
