@@ -118,7 +118,7 @@ export function MoodSheet({ open, onClose, currentRaw, target }: { open: boolean
       <div className="grid grid-cols-2 gap-2" role="tablist">
         {(['mood', 'emoji'] as const).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={cx('min-h-[40px] rounded-xl border text-sm font-bold', tab === t ? 'border-accent bg-accent text-on-accent' : 'border-line bg-card text-muted')}>
+            className={cx('min-h-[44px] rounded-xl border text-sm font-bold', tab === t ? 'border-accent bg-accent text-on-accent' : 'border-line bg-card text-muted')}>
             {t === 'mood' ? 'เลือกอารมณ์' : 'แต่งเอง'}
           </button>
         ))}

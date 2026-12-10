@@ -60,14 +60,14 @@ export function CalendarPage() {
   return (
     <>
       <PageHeader title="ปฏิทินของเรา" right={<div className="flex gap-2">
-        <Link to="/timetable" aria-label="ตารางเรียน" className="grid h-10 w-10 place-items-center rounded-full border border-line bg-card"><GraduationCap size={18} /></Link>
-        <Button className="min-h-[40px] px-3" onClick={() => setForm({ mode: 'new', date: selected })}><Plus size={16} /> เพิ่มตาราง</Button>
+        <Link to="/timetable" aria-label="ตารางเรียน" className="tap grid h-11 w-11 place-items-center rounded-full border border-line bg-card"><GraduationCap size={18} /></Link>
+        <Button className="min-h-[44px] px-3" onClick={() => setForm({ mode: 'new', date: selected })}><Plus size={16} /> เพิ่มตาราง</Button>
       </div>} />
       <Card className="grid gap-3 p-3">
         <div className="flex items-center justify-between">
-          <button aria-label="เดือนก่อน" className="grid h-10 w-10 place-items-center rounded-full border border-line" onClick={() => shift(-1)}><ChevronLeft size={18} /></button>
+          <button aria-label="เดือนก่อน" className="tap grid h-11 w-11 place-items-center rounded-full border border-line" onClick={() => shift(-1)}><ChevronLeft size={18} /></button>
           <span className="font-bold">{THAI_MONTHS[view.m]} {view.y + 543}</span>
-          <button aria-label="เดือนถัดไป" className="grid h-10 w-10 place-items-center rounded-full border border-line" onClick={() => shift(1)}><ChevronRight size={18} /></button>
+          <button aria-label="เดือนถัดไป" className="tap grid h-11 w-11 place-items-center rounded-full border border-line" onClick={() => shift(1)}><ChevronRight size={18} /></button>
         </div>
         {selected !== tk && <button className="justify-self-center rounded-full bg-pill-bg px-3 py-1 text-xs font-semibold text-pill-ink" onClick={goToday}>กลับไปวันนี้</button>}
         <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted">{THAI_WEEKDAYS_SHORT.map((d) => <span key={d}>{d}</span>)}</div>
@@ -132,7 +132,7 @@ export function CalendarPage() {
       {best && (
         <Card className="flex items-center justify-between gap-3">
           <div><p className="font-bold">ว่างตรงกันนานสุด 7 วันนี้</p><p className="text-sm text-muted">{slotText(best.date, best.startMin, best.endMin)}</p></div>
-          <Link to={apptLink(best.date, best.startMin, Math.min(best.startMin + 180, best.endMin))}><Pill className="py-1.5 text-sm">นัดเลย</Pill></Link>
+          <Link className="-my-2 inline-flex min-h-[44px] items-center" to={apptLink(best.date, best.startMin, Math.min(best.startMin + 180, best.endMin))}><Pill className="py-1.5 text-sm">นัดเลย</Pill></Link>
         </Card>
       )}
       <p className="text-center text-xs text-muted">ช่วงที่นับว่าว่าง {wake.start}–{wake.end}</p>

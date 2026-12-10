@@ -1,3 +1,4 @@
+import { PageSkeleton } from '../../ui/primitives';
 import { useEffect, useState } from 'react';
 import { Card } from '../../ui/primitives';
 import { adminRepo, STATS_WORKFLOW_URL } from './adminRepo';
@@ -9,7 +10,7 @@ export function OverviewTab() {
   const [days, setDays] = useState<DayStat[]>([]);
   useEffect(() => adminRepo.watchStats(setS), []);
   useEffect(() => { adminRepo.days().then(setDays).catch(() => setDays([])); }, [s?.updatedAt]);
-  if (s === undefined) return <p className="text-muted">กำลังโหลด…</p>;
+  if (s === undefined) return <PageSkeleton />;
   if (!s) return <Card><p>ยังไม่มีสถิติ — รัน <a className="font-bold text-accent underline" href={STATS_WORKFLOW_URL} target="_blank" rel="noreferrer">Admin stats</a> ใน GitHub หนึ่งครั้ง</p></Card>;
   const builds = Object.entries(s.builds ?? {}).sort((a, b) => Number(b[0]) - Number(a[0])).slice(0, 4);
   return (

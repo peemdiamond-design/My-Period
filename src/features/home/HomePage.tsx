@@ -126,7 +126,7 @@ export function HomePage() {
           ) : best ? (
             <Card className="flex items-center justify-between gap-3">
               <div><p className="font-bold">ว่างตรงกัน</p><p className="text-sm text-muted">{THAI_WEEKDAYS[parseKey(best.date).getDay()]} {shortThai(best.date)} · {fromMinutes(best.startMin)}–{fromMinutes(Math.min(best.endMin, 1439))}</p></div>
-              <Link to={`/appointments/new?date=${best.date}&start=${fromMinutes(best.startMin)}&end=${fromMinutes(Math.min(best.startMin + 180, best.endMin, 1439))}`}><Button className="min-h-[40px] px-4">ชวนนัด</Button></Link>
+              <Link to={`/appointments/new?date=${best.date}&start=${fromMinutes(best.startMin)}&end=${fromMinutes(Math.min(best.startMin + 180, best.endMin, 1439))}`}><Button className="min-h-[44px] px-4">ชวนนัด</Button></Link>
             </Card>
           ) : (
             <Card><p className="text-sm text-muted">สัปดาห์นี้ยังไม่มีนัด และยังไม่เจอเวลาว่างตรงกัน</p></Card>

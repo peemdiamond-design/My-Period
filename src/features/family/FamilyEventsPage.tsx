@@ -56,7 +56,7 @@ function Events({ ctx }: { ctx: FamilyPageCtx }) {
           ))}
         </div>
         <p className="text-xs text-muted">ไป {c.yes} · ไม่แน่ใจ {c.maybe} · ไม่ไป {c.no} · ยังไม่ตอบ {c.none}</p>
-        {(e.by === uid || admin) && <button type="button" className="justify-self-start text-xs text-muted underline" onClick={() => void familyRepo.removeEvent(f.id, e.id).catch(() => toast('ลบไม่สำเร็จ'))}>ลบนัดนี้</button>}
+        {(e.by === uid || admin) && <button type="button" className="justify-self-start -mx-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-xs text-muted underline underline-offset-2" onClick={() => void familyRepo.removeEvent(f.id, e.id).catch(() => toast('ลบไม่สำเร็จ'))}>ลบนัดนี้</button>}
       </Card>
     );
   };

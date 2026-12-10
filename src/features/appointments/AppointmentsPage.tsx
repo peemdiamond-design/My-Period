@@ -146,7 +146,7 @@ export function AppointmentsPage({ create = false }: { create?: boolean }) {
   if (!couple) return <><PageHeader title="นัด" /><EmptyState title="จับคู่กับแฟนก่อน" body="แล้วชวนกันไปเดตจากช่วงที่ว่างตรงกันได้เลย" action={<Link to="/pair"><Button>จับคู่กับแฟน</Button></Link>} /></>;
   return (
     <>
-      <PageHeader title="นัด" sub={`ชวน ${partnerName} จากช่วงที่ว่างตรงกัน`} right={<Button className="min-h-[40px] px-3" onClick={() => setOpen(true)}><Plus size={16} />ชวนเดต</Button>} />
+      <PageHeader title="นัด" sub={`ชวน ${partnerName} จากช่วงที่ว่างตรงกัน`} right={<Button className="min-h-[44px] px-3" onClick={() => setOpen(true)}><Plus size={16} />ชวนเดต</Button>} />
       <h2 className="text-sm font-semibold text-muted">กำลังจะถึง</h2>
       {upcoming.length ? upcoming.map((a) => <ApptCard key={a.id} a={a} />) : <EmptyState title="ยังไม่มีนัด" body="กด “ชวนเดต” หรือแตะช่วงว่างตรงกันในปฏิทิน" />}
       {past.length > 0 && <><h2 className="text-sm font-semibold text-muted">ที่ผ่านมา</h2>{past.map((a) => <ApptCard key={a.id} a={a} />)}</>}

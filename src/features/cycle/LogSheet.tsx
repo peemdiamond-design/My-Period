@@ -108,9 +108,10 @@ export function LogSheet({ dayKey, onClose }: { dayKey: string | null; onClose: 
 
 export function Switch({ on, onToggle, label }: { on: boolean; onToggle: () => void; label: string }) {
   return (
-    <button role="switch" aria-checked={on} aria-label={label} onClick={onToggle}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? 'bg-accent' : 'bg-line'}`}>
-      <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition ${on ? 'left-[22px]' : 'left-0.5'}`} />
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onToggle} className="group -my-2 grid min-h-[44px] shrink-0 place-items-center">
+      <span className={`relative h-7 w-12 rounded-full transition-colors duration-200 ${on ? 'bg-accent' : 'bg-[color-mix(in_srgb,var(--muted)_40%,transparent)]'}`}>
+        <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-[left] duration-200 ease-out ${on ? 'left-[22px]' : 'left-0.5'}`} />
+      </span>
     </button>
   );
 }

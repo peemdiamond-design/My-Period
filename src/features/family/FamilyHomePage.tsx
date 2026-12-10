@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarHeart, Home as HomeIcon, LogOut, MessageSquareHeart, Settings } from 'lucide-react';
+import { CalendarHeart, Footprints, Home as HomeIcon, LogOut, MessageSquareHeart, NotebookPen, PartyPopper, Settings } from 'lucide-react';
+import { DateKindIcon } from './icons';
 import { keyOf, shortThai, today } from '../../lib/dates';
 import { useAuth } from '../auth/AuthProvider';
 import { MoodSheet, Person, useNow } from '../mood/MoodCard';
@@ -54,11 +55,11 @@ function Home({ ctx }: { ctx: FamilyPageCtx }) {
         <h1 className="text-2xl font-bold">{f.name}</h1>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button type="button" onClick={() => void setPresence('home')} aria-pressed={myPresence === 'home'}
-            className={cx('flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl text-sm font-bold', myPresence === 'home' ? 'bg-white text-[#A9441F]' : 'bg-white/25')}>
+            className={cx('flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl text-sm font-bold', myPresence === 'home' ? 'bg-white text-[var(--pill-ink)]' : 'bg-white/25')}>
             <HomeIcon size={18} aria-hidden /> ถึงบ้านแล้ว
           </button>
           <button type="button" onClick={() => void setPresence('out')} aria-pressed={myPresence === 'out'}
-            className={cx('flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl text-sm font-bold', myPresence === 'out' ? 'bg-white text-[#A9441F]' : 'bg-white/25')}>
+            className={cx('flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl text-sm font-bold', myPresence === 'out' ? 'bg-white text-[var(--pill-ink)]' : 'bg-white/25')}>
             <LogOut size={18} aria-hidden /> ออกจากบ้าน
           </button>
         </div>
@@ -73,14 +74,14 @@ function Home({ ctx }: { ctx: FamilyPageCtx }) {
         {others.some((m) => f.presence?.[m]) && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {others.filter((m) => f.presence?.[m]).map((m) => (
-              <Pill key={m} tone={f.presence![m].s === 'home' ? 'ok' : 'muted'}>{f.presence![m].s === 'home' ? '🏠' : '👋'} {nameOf(m)} {f.presence![m].s === 'home' ? 'อยู่บ้าน' : 'ออกไปแล้ว'} · {agoTh(f.presence![m].at, now)}</Pill>
+              <Pill key={m} tone={f.presence![m].s === 'home' ? 'ok' : 'muted'}>{f.presence![m].s === 'home' ? <HomeIcon size={13} aria-hidden /> : <Footprints size={13} aria-hidden />} {nameOf(m)} {f.presence![m].s === 'home' ? 'อยู่บ้าน' : 'ออกไปแล้ว'} · {agoTh(f.presence![m].at, now)}</Pill>
             ))}
           </div>
         )}
         <MoodSheet open={moodOpen} onClose={() => setMoodOpen(false)} currentRaw={f.moods?.[uid]} target={{ kind: 'family', id: f.id }} />
       </section>
 
-      <Section title="นัดถัดไปของบ้าน" action={<Link to={`/f/${f.id}/events`} className="text-sm font-bold text-accent">ทั้งหมด</Link>}>
+      <Section title="นัดถัดไปของบ้าน" action={<Link to={`/f/${f.id}/events`} className="-mx-2 inline-flex min-h-[44px] items-center px-2 text-sm font-bold text-accent">ทั้งหมด</Link>}>
         {next ? (
           <Link to={`/f/${f.id}/events`}><Card>
             <p className="font-bold">{next.title}</p>
@@ -93,15 +94,15 @@ function Home({ ctx }: { ctx: FamilyPageCtx }) {
         ) : <Link to={`/f/${f.id}/events`}><Card className="text-sm text-muted">ยังไม่มีนัด · ชวนกินข้าวหรือไปเที่ยวกันไหม</Card></Link>}
       </Section>
 
-      <Section title="งานของฉันวันนี้" action={<Link to={`/f/${f.id}/chores`} className="text-sm font-bold text-accent">งานบ้าน</Link>}>
+      <Section title="งานของฉันวันนี้" action={<Link to={`/f/${f.id}/chores`} className="-mx-2 inline-flex min-h-[44px] items-center px-2 text-sm font-bold text-accent">งานบ้าน</Link>}>
         <Card className="grid gap-1.5">
           {myChores.length ? myChores.map((c) => (
-            <label key={c.id} className="flex min-h-[40px] items-center gap-2 text-sm">
+            <label key={c.id} className="flex min-h-[44px] items-center gap-2 text-sm">
               <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={isDone(c, tk)}
                 onChange={(e) => void familyRepo.tickChore(f.id, c.id, tk, uid, e.target.checked).catch(() => toast('บันทึกไม่สำเร็จ'))} />
               <span className={cx(isDone(c, tk) && 'text-muted line-through')}>{c.title}</span>
             </label>
-          )) : <p className="text-sm text-muted">วันนี้ไม่มีงานของคุณ 🎉</p>}
+          )) : <p className="flex items-center gap-1.5 text-sm text-muted"><PartyPopper size={16} aria-hidden /> วันนี้ไม่มีงานของคุณ</p>}
         </Card>
       </Section>
 
@@ -110,7 +111,7 @@ function Home({ ctx }: { ctx: FamilyPageCtx }) {
           <Card className="grid gap-2">
             {exams.map((e) => (
               <div key={e.id + e.date} className="flex items-center justify-between gap-2 text-sm">
-                <span className="min-w-0 truncate">📝 <b>{nameOf(e.owner)}</b> {e.title || 'สอบ'}{e.start ? ` · ${e.start}` : ''}</span>
+                <span className="flex min-w-0 items-center gap-1.5"><NotebookPen size={16} aria-hidden className="shrink-0 text-accent" /><span className="truncate"><b>{nameOf(e.owner)}</b> {e.title || 'สอบ'}{e.start ? ` · ${e.start}` : ''}</span></span>
                 <Pill tone={e.date <= addDaysKey(tk, 1) ? 'accent' : 'muted'}>{e.date === tk ? 'วันนี้' : e.date === addDaysKey(tk, 1) ? 'พรุ่งนี้' : shortThai(e.date)}</Pill>
               </div>
             ))}
@@ -123,7 +124,7 @@ function Home({ ctx }: { ctx: FamilyPageCtx }) {
           <Card className="grid gap-2">
             {soon.map(({ d, n }) => (
               <div key={d.id} className="flex items-center justify-between text-sm">
-                <span>{d.kind === 'birthday' ? '🎂' : d.kind === 'anniversary' ? '💐' : '⭐'} {d.title}{n.age ? ` (${DATE_KIND_TH[d.kind] === 'วันเกิด' ? `${n.age} ปี` : `ปีที่ ${n.age}`})` : ''}</span>
+                <span className="flex items-center gap-1.5"><DateKindIcon kind={d.kind} /> {d.title}{n.age ? ` (${DATE_KIND_TH[d.kind] === 'วันเกิด' ? `${n.age} ปี` : `ปีที่ ${n.age}`})` : ''}</span>
                 <Pill tone={n.days <= 3 ? 'accent' : 'muted'}>{n.days === 0 ? 'วันนี้!' : `อีก ${n.days} วัน`}</Pill>
               </div>
             ))}

@@ -1,3 +1,4 @@
+import { HeartHandshake } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { NotifySettings } from '../notify/NotifySettings';
@@ -145,7 +146,7 @@ export function MePage() {
         <h2 className="mb-1 font-bold">คู่ของฉัน</h2>
         {couple ? (
           <>
-            <Row title={`จับคู่กับ ${partnerName}`} sub="ข้อมูลร่วมกันแบบเรียลไทม์"><span>💞</span></Row>
+            <Row title={`จับคู่กับ ${partnerName}`} sub="ข้อมูลร่วมกันแบบเรียลไทม์"><HeartHandshake size={20} aria-hidden className="text-accent" /></Row>
             <div className="border-b border-line py-3">
               <Field label="วันเริ่มคบ" hint="ใช้นับวันที่คบกันและเตือนวันครบรอบ">
                 <input type="date" className={inputCls} value={couple.since ?? ''} max={keyOf(today())} onChange={(e) => coupleRepo.setSince(couple.id, e.target.value || null)} />
