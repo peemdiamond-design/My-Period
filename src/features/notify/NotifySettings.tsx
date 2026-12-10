@@ -43,7 +43,7 @@ export function NotifySettings() {
     <Card>
       <h2 className="mb-1 font-bold">การแจ้งเตือน</h2>
       {support === 'ios-needs-install' && (
-        <p className="py-2 text-sm text-muted">บน iPhone ต้องติดตั้งแอปก่อน: กดปุ่มแชร์ใน Safari → “เพิ่มไปยังหน้าจอโฮม” แล้วเปิด FanFlow จากไอคอนบนหน้าจอโฮม (iOS 16.4 ขึ้นไป)</p>
+        <p className="py-2 text-sm text-muted">บน iPhone ต้องติดตั้งแอปก่อน: กดปุ่มแชร์ใน Safari → “เพิ่มไปยังหน้าจอโฮม” แล้วเปิด WeFlow จากไอคอนบนหน้าจอโฮม (iOS 16.4 ขึ้นไป)</p>
       )}
       {support === 'unsupported' && <p className="py-2 text-sm text-muted">เบราว์เซอร์นี้ยังไม่รองรับการแจ้งเตือน ลองใช้ Chrome หรือติดตั้งแอปลงหน้าจอโฮม</p>}
       {support === 'ok' && (

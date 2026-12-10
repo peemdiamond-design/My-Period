@@ -104,8 +104,8 @@ export function MePage() {
     if (cfg.bioId) { const { bioId: _b, ...rest } = cfg; void _b; writeLock(rest as LockConfig); setLock(readLock()); return; }
     try {
       const cred = await navigator.credentials.create({ publicKey: {
-        challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'FanFlow' },
-        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: user!.email ?? 'fanflow', displayName: profile!.nickname },
+        challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'WeFlow' },
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: user!.email ?? 'weflow', displayName: profile!.nickname },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000,
       } }) as PublicKeyCredential;
@@ -120,7 +120,7 @@ export function MePage() {
       const [appts, agreements, thanks] = await Promise.all(['appointments', 'agreements', 'thanks'].map(read));
       const busy = await busyRepo.readMine(user!.uid);
       const complaints = cid ? await usRepo.readComplaints(cid, user!.uid) : [];
-      downloadJson(buildExport({ uid: user!.uid, profile, cycle: { entries, settings }, couple, busy: busy as never, appts, complaints, agreements, thanks }, new Date()), `fanflow-${keyOf(today())}.json`);
+      downloadJson(buildExport({ uid: user!.uid, profile, cycle: { entries, settings }, couple, busy: busy as never, appts, complaints, agreements, thanks }, new Date()), `weflow-${keyOf(today())}.json`);
     } catch (e) {
       console.warn('export failed', e);
       toast('ดาวน์โหลดข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง');

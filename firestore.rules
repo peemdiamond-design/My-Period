@@ -194,10 +194,18 @@ service cloud.firestore {
     function famRole(fid) { return fam(fid).roles.get(me(), 'member'); }
     function famAdmin(fid) { return famLive(fid) && famRole(fid) == 'admin'; }
     function famManager(fid) { return famLive(fid) && famRole(fid) != 'child'; }
+    // The last one in the house may clear everything out before deleting it.
+    function soleAdmin(fid) { return famLive(fid) && fam(fid).members.size() == 1 && famRole(fid) == 'admin'; }
     function shortText(x, n) { return x is string && x.size() > 0 && x.size() <= n; }
     function ownKeyOnly(field) {
       return !(field in changed())
         || request.resource.data[field].diff(resource.data.get(field, {})).affectedKeys().hasOnly([me()]);
+    }
+    // A map field may only lose keys (an admin removing a member), never gain or change one.
+    function onlyRemoves(field) {
+      return !(field in changed())
+        || (request.resource.data.get(field, {}).diff(resource.data.get(field, {})).addedKeys().size() == 0
+            && request.resource.data.get(field, {}).diff(resource.data.get(field, {})).changedKeys().size() == 0);
     }
     function famInviteAt(code) { return /databases/$(database)/documents/familyInvites/$(code); }
 
@@ -229,33 +237,37 @@ service cloud.firestore {
           && ownKeyOnly('names') && ownKeyOnly('photos'))
         // Leave: remove only myself (an admin can't leave others without an admin unless they're the last).
         || (me() in resource.data.members
-          && changedOnly(['members', 'roles', 'names', 'photos', 'moods', 'presence', 'status'])
+          && changedOnly(['members', 'roles', 'names', 'photos', 'moods', 'presence', 'status', 'examShare'])
           && resource.data.members.toSet().difference(request.resource.data.members.toSet()).hasOnly([me()])
           && request.resource.data.members.toSet().difference(resource.data.members.toSet()).size() == 0
           && !(me() in request.resource.data.members)
           && !(me() in request.resource.data.roles)
           && (resource.data.roles.get(me(), 'member') == 'admin' || request.resource.data.roles.diff(resource.data.roles).affectedKeys().hasOnly([me()]))
           && ownKeyOnly('names') && ownKeyOnly('photos') && ownKeyOnly('moods') && ownKeyOnly('presence')
+          && ownKeyOnly('examShare')
           && (request.resource.data.status == 'active' || (request.resource.data.status == 'ended' && request.resource.data.members.size() == 0))
           && (request.resource.data.members.size() == 0 || request.resource.data.roles.values().hasAny(['admin'])))
         // My own card, mood and home/away.
         || (me() in resource.data.members
-          && changedOnly(['names', 'photos', 'moods', 'moodAt', 'presence', 'presenceAt'])
+          && changedOnly(['names', 'photos', 'moods', 'moodAt', 'presence', 'presenceAt', 'examShare'])
           && ownKeyOnly('names') && ownKeyOnly('photos') && ownKeyOnly('moods') && ownKeyOnly('presence')
+          && ownKeyOnly('examShare')
+          && (!('examShare' in changed()) || request.resource.data.examShare.get(me(), false) is bool)
           && (!('moods' in changed()) || validMood(request.resource.data.moods[me()]))
           && (!('presence' in changed()) || (request.resource.data.presence[me()].s in ['home', 'out'] && request.resource.data.presence[me()].at is int))
           && (!('moodAt' in changed()) || request.resource.data.moodAt is int)
           && (!('presenceAt' in changed()) || request.resource.data.presenceAt is int))
         // Admin: rename, change roles, remove members (never adds anyone), keep at least one admin.
         || (me() in resource.data.members && resource.data.roles.get(me(), 'member') == 'admin'
-          && changedOnly(['name', 'roles', 'members', 'names', 'photos', 'moods', 'presence'])
+          && changedOnly(['name', 'roles', 'members', 'names', 'photos', 'moods', 'presence', 'examShare'])
+          && onlyRemoves('names') && onlyRemoves('photos') && onlyRemoves('moods') && onlyRemoves('presence') && onlyRemoves('examShare')
           && shortText(request.resource.data.name, 40)
           && request.resource.data.members.toSet().difference(resource.data.members.toSet()).size() == 0
           && request.resource.data.roles.keys().toSet().difference(request.resource.data.members.toSet()).size() == 0
           && request.resource.data.roles.values().hasAny(['admin'])
           && request.resource.data.roles.values().toSet().hasOnly(['admin', 'member', 'child']))
       );
-      allow delete: if false;
+      allow delete: if signedIn() && resource.data.members == [me()] && resource.data.roles.get(me(), 'member') == 'admin';
 
       match /fevents/{id} {
         allow read: if inFam(fid);
@@ -296,7 +308,8 @@ service cloud.firestore {
       match /fpings/{id} {
         allow read: if inFam(fid);
         allow create: if famLive(fid) && request.resource.data.by == me() && request.resource.data.kind == 'shop';
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if soleAdmin(fid);
       }
 
       match /fdates/{id} {
@@ -323,7 +336,7 @@ service cloud.firestore {
 
       // Suggestions may be anonymous: then no author is stored, only a private owner marker is kept in users/{uid}.
       match /fsuggestions/{id} {
-        allow read: if inFam(fid) && (resource.data.deliverAt <= request.time || resource.data.get('author', '') == me());
+        allow read: if inFam(fid) && (resource.data.deliverAt <= request.time || resource.data.get('author', '') == me() || soleAdmin(fid));
         allow create: if famLive(fid) && shortText(request.resource.data.text, 500)
           && request.resource.data.deliverAt is timestamp
           && request.resource.data.keys().hasOnly(['text', 'author', 'deliverAt', 'createdAt'])
@@ -335,7 +348,7 @@ service cloud.firestore {
         allow read: if inFam(fid);
         allow create: if famLive(fid) && request.resource.data.from == me() && request.resource.data.to != me()
           && request.resource.data.to in fam(fid).members && shortText(request.resource.data.text, 200);
-        allow delete: if famLive(fid) && resource.data.from == me();
+        allow delete: if famLive(fid) && (resource.data.from == me() || soleAdmin(fid));
       }
     }
 

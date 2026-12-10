@@ -1,7 +1,7 @@
-/** FanFlow mark: two overlapping rounded shapes in the hero gradient. */
+/** WeFlow mark: two overlapping rounded shapes in the hero gradient. */
 export function Logo({ size = 48 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 96 96" role="img" aria-label="FanFlow">
+    <svg width={size} height={size} viewBox="0 0 96 96" role="img" aria-label="WeFlow">
       <defs>
         <linearGradient id="ffg" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#FF8A9B" />

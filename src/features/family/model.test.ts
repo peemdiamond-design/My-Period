@@ -1,4 +1,4 @@
-import { choreFor, familySlots, nextOccurrence, rsvpCount, votesNeeded, weekTally, type Chore, type FamilyEvent } from './model';
+import { choreFor, familySlots, nextOccurrence, rsvpCount, upcomingExams, votesNeeded, weekTally, type Chore, type FamilyEvent } from './model';
 import type { Occurrence } from '../calendar/recurrence';
 
 const chore = (p: Partial<Chore>): Chore => ({ id: 'c', title: 'ล้างจาน', assignees: ['A', 'B', 'C'], rotate: 'none', startKey: '2026-12-07', doneLog: {}, by: 'A', updatedAt: 0, ...p });
@@ -43,4 +43,10 @@ test('family slots rank by how many are free, then length', () => {
   // an appointment for everyone ('*') blocks all
   const all = familySlots([o('*', 8, 22)], ['A', 'B'], '2026-12-11', '2026-12-11', { start: '08:00', end: '22:00' });
   expect(all).toEqual([]);
+});
+
+test('upcoming exams: only sharers, only exams, in range, soonest first', () => {
+  const b = (id: string, owner: string, date: string, examId?: string) => ({ id, owner, title: id, private: false, date, allDay: false, start: '09:00', end: '12:00', repeat: { freq: 'none' as const }, exceptions: [], ...(examId ? { examId } : {}) });
+  const items = [b('late', 'K', '2026-12-20', 'e3'), b('soon', 'K', '2026-12-11', 'e1'), b('class', 'K', '2026-12-11'), b('mine', 'M', '2026-12-12', 'e2'), b('old', 'K', '2026-12-01', 'e0')];
+  expect(upcomingExams(items, ['K'], '2026-12-10', '2026-12-24').map((i) => i.id)).toEqual(['soon', 'late']);
 });

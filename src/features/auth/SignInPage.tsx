@@ -22,8 +22,8 @@ export function SignInPage() {
     <div className="mx-auto grid min-h-dvh max-w-sm content-center gap-6 px-6 py-10">
       <div className="grid justify-items-center gap-3 text-center">
         <Logo size={88} />
-        <h1 className="text-3xl font-bold">FanFlow</h1>
-        <p className="text-muted">แอปของเราสองคน — รู้ว่าแฟนว่างเมื่อไร นัดง่าย เคลียร์ใจกันได้ และดูแลกันในทุกช่วงของเดือน</p>
+        <h1 className="text-3xl font-bold">WeFlow</h1>
+        <p className="text-muted">แอปของเรา — ใช้กับแฟนและครอบครัวได้พร้อมกัน รู้ว่าใครว่างเมื่อไร นัดง่าย แบ่งงานบ้าน และดูแลกันทุกวัน</p>
       </div>
       <Card className="grid gap-3">
         <Button variant="ghost" className="min-h-[52px] text-base" disabled={busy} onClick={async () => { setBusy(true); await signIn(); setBusy(false); }}>

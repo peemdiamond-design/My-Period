@@ -109,3 +109,16 @@ export function familyThanksNote(t: { from: string; to: string; text: string }, 
   if (!live(f) || !f.members.includes(t.from) || !f.members.includes(t.to)) return null;
   return { to: t.to, kind: 'fBoard', url: `/f/${f.id}/board`, tag: `fthanks-${f.id}`, title: `${tagOf(f)} ${nm(f, t.from)}ขอบคุณคุณ 💛`, detail: t.text };
 }
+
+/**
+ * The evening before a member's exam → the family's admins (not the student), only if the student
+ * turned on exam sharing for this family. Private exam titles stay hidden.
+ */
+export function familyExamNotes(item: { owner: string; title: string; private: boolean; examId?: string; date: string },
+  f: FamInfo & { roles?: Record<string, string>; examShare?: Record<string, boolean> }, tomorrowKey: string): Note[] {
+  if (!item.examId || item.date !== tomorrowKey || f.status !== 'active' || !f.members.includes(item.owner) || !f.examShare?.[item.owner]) return [];
+  return f.members.filter((m) => m !== item.owner && f.roles?.[m] === 'admin').map((to) => ({
+    to, kind: 'fEvents' as const, url: `/f/${f.id}/calendar`, tag: `fexam-${item.examId}-${f.id}`,
+    title: `${tagOf(f)} พรุ่งนี้${nm(f, item.owner)}มีสอบ`, ...(!item.private && item.title ? { detail: item.title } : {}),
+  }));
+}

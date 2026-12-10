@@ -9,7 +9,7 @@ export function toIcs(a: Appt): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//FanFlow//TH',
+    'PRODID:-//WeFlow//TH',
     'BEGIN:VEVENT',
     `UID:${a.id}@fanflow.peemcn25.dev`,
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
@@ -30,7 +30,7 @@ export function downloadIcs(a: Appt) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `fanflow-${a.date}.ics`;
+  link.download = `weflow-${a.date}.ics`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

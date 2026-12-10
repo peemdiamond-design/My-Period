@@ -5,6 +5,7 @@ import { Share2 } from 'lucide-react';
 import { formatCode } from '../couple/inviteCode';
 import { Button, Card, Chip, Field, inputCls, PageHeader, Pill, Section, Sheet } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
+import { Switch } from '../cycle/LogSheet';
 import { familyRepo } from './familyRepo';
 import { FamilyGate } from './FamilyGate';
 import { saveMode } from './FamilyProvider';
@@ -40,12 +41,16 @@ function Settings({ ctx }: { ctx: FamilyPageCtx }) {
   const share = async () => {
     if (!invite) return;
     const url = familyJoinUrl(invite.code);
-    const text = `มาอยู่บ้าน "${f.name}" ด้วยกันใน FanFlow โค้ด ${formatCode(invite.code)}`;
-    if (navigator.share) { try { await navigator.share({ title: 'FanFlow · บ้านเรา', text, url }); } catch { /* cancelled */ } }
+    const text = `มาอยู่บ้าน "${f.name}" ด้วยกันใน WeFlow โค้ด ${formatCode(invite.code)}`;
+    if (navigator.share) { try { await navigator.share({ title: 'WeFlow · บ้านเรา', text, url }); } catch { /* cancelled */ } }
     else { await navigator.clipboard?.writeText(`${text} ${url}`); toast('คัดลอกลิงก์แล้ว'); }
   };
   const leave = async () => {
-    try { await familyRepo.leave(f, uid); saveMode('couple'); nav('/', { replace: true }); toast('ออกจากบ้านแล้ว'); }
+    try {
+      const r = await familyRepo.leave(f, uid);
+      saveMode('couple'); nav('/', { replace: true });
+      toast(r === 'deleted' ? 'ลบบ้านและข้อมูลทั้งหมดแล้ว' : 'ออกจากบ้านแล้ว');
+    }
     catch { toast('ออกจากบ้านไม่สำเร็จ'); }
   };
   const editingRole = editing ? f.roles[editing] ?? 'member' : 'member';
@@ -98,16 +103,28 @@ function Settings({ ctx }: { ctx: FamilyPageCtx }) {
         </Section>
       )}
 
+      <Card className="flex items-center justify-between gap-3">
+        <div>
+          <p className="font-bold">ให้บ้านนี้เห็นวันสอบของฉัน</p>
+          <p className="text-xs text-muted">แสดงสอบที่ใกล้ถึงบนหน้าบ้าน และเตือนผู้ดูแลบ้านคืนก่อนสอบ (สอบจากตารางเรียน) ตั้งแยกได้ทีละบ้าน</p>
+        </div>
+        <Switch on={!!f.examShare?.[uid]} label="ให้บ้านนี้เห็นวันสอบของฉัน"
+          onToggle={() => void familyRepo.setExamShare(f.id, uid, !f.examShare?.[uid]).catch(() => toast('บันทึกไม่สำเร็จ'))} />
+      </Card>
+
       <Card className="grid gap-2 text-sm text-muted">
         <p className="font-bold text-ink">ความเป็นส่วนตัว</p>
         <p>คนในบ้านเห็นเวลาไม่ว่างของคุณเป็น "ไม่ว่าง" ถ้าคุณตั้งรายการเป็นส่วนตัวไว้ จะไม่เห็นชื่อรายการ</p>
-        <p>กล่องบ่น ข้อตกลง ขอบคุณ นัด และรอบเดือนในโหมดแฟน ไม่แสดงในบ้าน</p>
+        <p>กล่องบ่น ข้อตกลง ขอบคุณ นัด และรอบเดือน ใช้ได้เฉพาะโหมดแฟน ไม่แสดงในบ้านเด็ดขาด</p>
       </Card>
 
-      <Button variant="danger" onClick={() => setConfirmLeave(true)}>ออกจากบ้านนี้</Button>
+      <Button variant="danger" onClick={() => setConfirmLeave(true)}>{f.members.length === 1 ? 'ลบบ้านนี้' : 'ออกจากบ้านนี้'}</Button>
 
-      <Sheet open={confirmLeave} onClose={() => setConfirmLeave(false)} title="ออกจากบ้าน?" footer={<Button variant="danger" className="w-full" onClick={() => void leave()}>ออกจากบ้าน</Button>}>
-        <p className="text-sm">ข้อมูลที่คุณเพิ่มไว้ในบ้าน (งาน ของที่ต้องซื้อ นัด) ยังอยู่กับบ้าน คนในบ้านจะไม่เห็นเวลาไม่ว่างของคุณอีก{f.members.length === 1 ? ' และบ้านนี้จะถูกปิดเพราะคุณเป็นคนสุดท้าย' : ''}</p>
+      <Sheet open={confirmLeave} onClose={() => setConfirmLeave(false)} title={f.members.length === 1 ? 'ลบบ้านนี้?' : 'ออกจากบ้าน?'}
+        footer={<Button variant="danger" className="w-full" onClick={() => void leave()}>{f.members.length === 1 ? 'ลบบ้านถาวร' : 'ออกจากบ้าน'}</Button>}>
+        {f.members.length === 1
+          ? <p className="text-sm">คุณเป็นคนสุดท้ายในบ้าน ออกแล้ว<b>บ้านและข้อมูลทั้งหมดจะถูกลบถาวร</b> (นัด งานบ้าน ของที่ต้องซื้อ กติกา ข้อเสนอ ขอบคุณ วันสำคัญ) กู้คืนไม่ได้</p>
+          : <p className="text-sm">ข้อมูลที่คุณเพิ่มไว้ในบ้าน (งาน ของที่ต้องซื้อ นัด) ยังอยู่กับบ้าน คนในบ้านจะไม่เห็นเวลาไม่ว่างและวันสอบของคุณอีก</p>}
       </Sheet>
 
       <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing ? nameOf(editing) : ''}>

@@ -130,3 +130,37 @@ test('thanks and shopping', async () => {
   await assertSucceeds(updateDoc(doc(as('M'), 'families/f1/fshopping/s'), { done: true, doneBy: 'M' }));
   await assertFails(updateDoc(doc(as('M'), 'families/f1/fshopping/s'), { text: 'ไข่' }));
 });
+
+test('the last one in (an admin) may empty and delete the family; nobody else can', async () => {
+  // Not alone yet: deleting the family or someone else's thanks is refused.
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore() as unknown as Firestore, 'families/f1/fthanks/t1'), { from: 'K', to: 'M', text: 'x' });
+    await setDoc(doc(ctx.firestore() as unknown as Firestore, 'families/f1/fpings/p1'), { by: 'M', kind: 'shop' });
+  });
+  await assertFails(deleteDoc(doc(as('P'), 'families/f1')));
+  await assertFails(deleteDoc(doc(as('P'), 'families/f1/fthanks/t1')));
+  await assertFails(deleteDoc(doc(as('P'), 'families/f1/fpings/p1')));
+  await assertFails(getDoc(doc(as('P'), 'families/f1/fsuggestions/later')));
+  // Alone now.
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore() as unknown as Firestore, 'families/f1'), { members: ['P'], roles: { P: 'admin' } });
+  });
+  await assertSucceeds(getDoc(doc(as('P'), 'families/f1/fsuggestions/later')));
+  await assertSucceeds(deleteDoc(doc(as('P'), 'families/f1/fsuggestions/later')));
+  await assertSucceeds(deleteDoc(doc(as('P'), 'families/f1/fthanks/t1')));
+  await assertSucceeds(deleteDoc(doc(as('P'), 'families/f1/fpings/p1')));
+  await assertFails(deleteDoc(doc(as('X'), 'families/f1')));
+  await assertSucceeds(deleteDoc(doc(as('P'), 'families/f1')));
+});
+
+test('exam sharing is each member’s own switch', async () => {
+  await assertSucceeds(updateDoc(doc(as('K'), 'families/f1'), { 'examShare.K': true }));
+  await assertFails(updateDoc(doc(as('P'), 'families/f1'), { 'examShare.K': false }));
+  await assertFails(updateDoc(doc(as('K'), 'families/f1'), { 'examShare.K': 'yes' }));
+});
+
+test('admins cannot set other people’s mood, presence or name', async () => {
+  await assertFails(updateDoc(doc(as('P'), 'families/f1'), { 'moods.K': { m: 'happy', e: '😊', note: '', at: 1 } }));
+  await assertFails(updateDoc(doc(as('P'), 'families/f1'), { 'presence.K': { s: 'home', at: 1 } }));
+  await assertFails(updateDoc(doc(as('P'), 'families/f1'), { 'names.K': 'x' }));
+});
