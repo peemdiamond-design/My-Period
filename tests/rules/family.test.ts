@@ -78,7 +78,8 @@ test('admin renames, changes roles and removes; must keep an admin', async () =>
 
 test('leave: only myself', async () => {
   await assertSucceeds(updateDoc(doc(as('M'), 'families/f1'), { members: ['P', 'K'], 'roles.M': deleteField(), 'names.M': deleteField() }));
-  await assertFails(updateDoc(doc(as('K'), 'families/f1'), { members: ['P'], 'roles.K': deleteField(), 'roles.M': deleteField() }));
+  // Removing someone else is not leaving.
+  await assertFails(updateDoc(doc(as('K'), 'families/f1'), { members: ['K'], 'roles.P': deleteField() }));
 });
 
 test('children cannot create chores, dates or rules, but can tick chores done', async () => {
