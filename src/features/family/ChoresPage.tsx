@@ -42,9 +42,9 @@ function Chores({ ctx }: { ctx: FamilyPageCtx }) {
             const who = choreFor(c, tk), done = isDone(c, tk);
             return (
               <div key={c.id} className="flex min-h-[56px] items-center gap-3 px-4 py-2">
-                <input type="checkbox" aria-label={`ทำ${c.title}แล้ว`} className="h-6 w-6 shrink-0 accent-[var(--accent)]" checked={done}
-                  disabled={done && c.doneLog[tk] !== uid && !manager} onChange={(e) => tick(c, e.target.checked)} />
-                <button type="button" className="min-w-0 flex-1 text-left" onClick={() => manager && setDraft({ id: c.id, title: c.title, assignees: c.assignees, rotate: c.rotate })}>
+                <label className="-m-2.5 grid shrink-0 place-items-center p-2.5"><input type="checkbox" aria-label={`ทำ${c.title}แล้ว`} className="h-6 w-6 accent-[var(--accent)]" checked={done}
+                  disabled={done && c.doneLog[tk] !== uid && !manager} onChange={(e) => tick(c, e.target.checked)} /></label>
+                <button type="button" className="min-h-[44px] min-w-0 flex-1 text-left" onClick={() => manager && setDraft({ id: c.id, title: c.title, assignees: c.assignees, rotate: c.rotate })}>
                   <p className={cx('font-semibold', done && 'text-muted line-through')}>{c.title}</p>
                   <p className="text-xs text-muted">{who.map(nameOf).join(', ')} · {ROTATE_TH[c.rotate]}{done ? ` · ${nameOf(c.doneLog[tk])}ทำแล้ว` : ''}</p>
                 </button>

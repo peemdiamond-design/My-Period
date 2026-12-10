@@ -95,8 +95,8 @@ export function TimetablePage() {
       </section>
 
       <Section title="วิชาของฉัน" action={<div className="flex gap-3">
-        <button className="text-sm font-semibold text-accent" onClick={() => setImportOpen(true)}>วางจาก reg มธ.</button>
-        <button className="text-sm font-semibold text-accent" onClick={() => setCourse({ id: newId(), course: blankCourse(day, Object.values(tt.courses).map((c) => c.color)), isNew: true })}>+ เพิ่มวิชา</button>
+        <button className="-mx-2 inline-flex min-h-[44px] items-center px-2 text-sm font-semibold text-accent" onClick={() => setImportOpen(true)}>วางจาก reg มธ.</button>
+        <button className="-mx-2 inline-flex min-h-[44px] items-center px-2 text-sm font-semibold text-accent" onClick={() => setCourse({ id: newId(), course: blankCourse(day, Object.values(tt.courses).map((c) => c.color)), isNew: true })}>+ เพิ่มวิชา</button>
       </div>}>
         {courses.length === 0 ? (
           <EmptyState title="ยังไม่มีวิชา" body="เพิ่มวิชาเอง หรือ “วางจาก reg มธ.” แล้วกด “ลงปฏิทินทั้งเทอม” ทีเดียว" />

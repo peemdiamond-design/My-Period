@@ -8,19 +8,20 @@
   --bg: #FFF8F4;
   --bg2: #FFF8F4;
   --ink: #3B2A2F;
-  --muted: #9A7F86;
+  --muted: #7E636A;
   --card: #FFFFFF;
-  --card-border: #F6E6E9;
-  --shadow: 0 2px 10px rgba(219, 112, 128, .10);
+  --card-border: #F0DCE1;
+  --shadow: 0 1px 2px rgba(120, 40, 60, .06), 0 4px 16px rgba(199, 58, 91, .08);
+  --shadow-lift: 0 2px 4px rgba(120, 40, 60, .08), 0 10px 28px rgba(199, 58, 91, .14);
   --hero: linear-gradient(135deg, #FF8A9B, #FFB38A);
-  --hero-ink: #FFFFFF;
-  --accent: #E5536B;
+  --hero-ink: #3A1622;
+  --accent: #C73A5B;
   --on-accent: #FFFFFF;
   --pill-bg: #FFE7EA;
-  --pill-ink: #C23E57;
-  --ok: #2F9E6B;
+  --pill-ink: #B23552;
+  --ok: #247952;
   --ok-bg: #E3F5EC;
-  --warn: #C77700;
+  --warn: #9C5D00;
   --warn-bg: #FFF1D6;
   --me: #FFD3BA;
   --her: #D9D2FF;
@@ -28,6 +29,8 @@
   --me-mark: #E8743F;
   --her-mark: #7A63E8;
   --both: #E5536B;
+  --danger: #C62834;
+  --danger-bg: #FDE7E8;
 }
 
 /* Midnight (dark) */
@@ -40,6 +43,7 @@
   --card: rgba(255, 255, 255, .06);
   --card-border: rgba(255, 255, 255, .10);
   --shadow: none;
+  --shadow-lift: 0 10px 30px rgba(0, 0, 0, .35);
   --hero: linear-gradient(135deg, #FFB199, #FF7EB3);
   --hero-ink: #2A1636;
   --accent: #FFA4C4;
@@ -55,11 +59,16 @@
   --me-mark: #FFA47E;
   --her-mark: #A898FF;
   --both: #FF7EB3;
+  --danger: #FF8A8F;
+  --danger-bg: rgba(255, 138, 143, .14);
 }
 
 html, body, #root { min-height: 100%; }
 body {
   margin: 0;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   font-family: 'Anuphan', system-ui, sans-serif;
   color: var(--ink);
   background-color: var(--bg);
@@ -69,9 +78,36 @@ body {
   transition: background-color .3s, color .3s;
 }
 .dark .glass { backdrop-filter: blur(10px); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+button, a, [role='button'], label:has(input) { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+/* Motion tokens: quick for taps, a little longer for things entering the screen. */
+:root { --ease-out: cubic-bezier(.22, 1, .36, 1); --dur-tap: 120ms; --dur-enter: 260ms; --dur-exit: 180ms; }
+@keyframes ff-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes ff-sheet { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes ff-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ff-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.page-enter > * { animation: ff-enter var(--dur-enter) var(--ease-out) both; }
+.page-enter > *:nth-child(2) { animation-delay: 30ms; }
+.page-enter > *:nth-child(3) { animation-delay: 60ms; }
+.page-enter > *:nth-child(n+4) { animation-delay: 90ms; }
+dialog.sheet[open] { animation: ff-sheet var(--dur-enter) var(--ease-out); }
+/* ::backdrop doesn't inherit custom properties everywhere, so the scrim colour is literal. */
+dialog.sheet[open]::backdrop { background: rgba(30, 14, 20, .5); animation: ff-fade 260ms ease-out; }
+.dark dialog.sheet[open]::backdrop { background: rgba(5, 3, 15, .65); }
+@media (min-width: 640px) { dialog.sheet[open] { animation: ff-enter var(--dur-enter) var(--ease-out); } }
+.skeleton {
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--card-border) 25%, color-mix(in srgb, var(--card-border) 45%, transparent) 50%, var(--card-border) 75%);
+  background-size: 200% 100%;
+  animation: ff-shimmer 1.4s linear infinite;
+}
+.tap { transition: transform var(--dur-tap) var(--ease-out), background-color var(--dur-tap), opacity var(--dur-tap), box-shadow var(--dur-tap); }
+.tap:active { transform: scale(.97); }
+@media (hover: hover) { .tap:hover { filter: brightness(1.04); } }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+  .tap:active { transform: none; }
 }
 
 /* iOS Safari gives date/time inputs a native min-width wider than small phones allow (iPhone mini).
@@ -92,14 +128,21 @@ input[type='time']::-webkit-date-and-time-value {
 /* Family mode (บ้านเรา): brick orange + leaf green, same structure as the couple theme. */
 .mode-family {
   --hero: linear-gradient(135deg, #E9774A, #F2B84B);
-  --accent: #C8552B;
+  --hero-ink: #2E160A;
+  --accent: #AD4925;
   --pill-bg: #FCE6D9;
-  --pill-ink: #A9441F;
+  --pill-ink: #9A3F1C;
+  --muted: #73625A;
+  --card-border: #F1E0D5;
+  --shadow: 0 1px 2px rgba(90, 40, 15, .06), 0 4px 16px rgba(173, 73, 37, .08);
   --both: #4E9A5B;
   --her: #D5ECD2;
   --her-mark: #4E9A5B;
 }
 .dark .mode-family {
+  --muted: #B9A99C;
+  --card-border: rgba(255, 255, 255, .10);
+  --shadow: none;
   --hero: linear-gradient(135deg, #F0A36B, #9CCB7A);
   --hero-ink: #23170F;
   --accent: #F3A877;

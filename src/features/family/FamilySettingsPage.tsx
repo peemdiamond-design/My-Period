@@ -72,7 +72,7 @@ function Settings({ ctx }: { ctx: FamilyPageCtx }) {
               <span className="font-semibold">{nameOf(m)}</span>
               <span className="flex items-center gap-2">
                 <Pill tone={f.roles[m] === 'admin' ? 'accent' : f.roles[m] === 'child' ? 'warn' : 'muted'}>{ROLE_TH[f.roles[m] ?? 'member']}</Pill>
-                {admin && m !== uid && <button type="button" className="text-sm font-bold text-accent" onClick={() => setEditing(m)}>จัดการ</button>}
+                {admin && m !== uid && <button type="button" className="-mx-2 inline-flex min-h-[44px] items-center px-2 text-sm font-bold text-accent" onClick={() => setEditing(m)}>จัดการ</button>}
               </span>
             </div>
           ))}
@@ -88,7 +88,7 @@ function Settings({ ctx }: { ctx: FamilyPageCtx }) {
                 <p className="text-2xl font-bold tracking-widest">{formatCode(invite.code)}</p>
                 <p className="text-xs text-muted">เข้าในฐานะ{ROLE_TH[inviteRole]} · ใช้ได้ 7 วัน ใช้ซ้ำได้จนกว่าจะหมดอายุ</p>
                 <Button className="w-full" onClick={() => void share()}><Share2 size={18} /> แชร์ลิงก์เชิญ</Button>
-                <button type="button" className="text-sm text-muted underline" onClick={() => { void familyRepo.deleteInvite(invite.code).catch(() => {}); setInvite(null); }}>ยกเลิกโค้ดนี้</button>
+                <button type="button" className="-mx-2 inline-flex min-h-[44px] items-center px-2 text-sm text-muted underline underline-offset-2" onClick={() => { void familyRepo.deleteInvite(invite.code).catch(() => {}); setInvite(null); }}>ยกเลิกโค้ดนี้</button>
               </div>
             ) : (
               <>

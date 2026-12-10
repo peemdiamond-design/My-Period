@@ -44,13 +44,13 @@ function Shopping({ ctx }: { ctx: FamilyPageCtx }) {
         <Card className="divide-y divide-line p-0">
           {[...open, ...done.slice(0, 15)].map((i) => (
             <div key={i.id} className="flex min-h-[52px] items-center gap-3 px-4 py-2">
-              <input type="checkbox" aria-label={`ซื้อ${i.text}แล้ว`} className="h-6 w-6 shrink-0 accent-[var(--accent)]" checked={i.done}
-                onChange={(e) => void familyRepo.setShopDone(f.id, i.id, uid, e.target.checked).catch(() => toast('บันทึกไม่สำเร็จ'))} />
+              <label className="-m-2.5 grid shrink-0 place-items-center p-2.5"><input type="checkbox" aria-label={`ซื้อ${i.text}แล้ว`} className="h-6 w-6 accent-[var(--accent)]" checked={i.done}
+                onChange={(e) => void familyRepo.setShopDone(f.id, i.id, uid, e.target.checked).catch(() => toast('บันทึกไม่สำเร็จ'))} /></label>
               <div className="min-w-0 flex-1">
                 <p className={cx('font-semibold', i.done && 'text-muted line-through')}>{i.text}</p>
                 <p className="text-xs text-muted">{i.done && i.doneBy ? `${nameOf(i.doneBy)}ซื้อแล้ว` : `เพิ่มโดย ${nameOf(i.by)}`}</p>
               </div>
-              {i.done && <button type="button" className="text-xs text-muted underline" onClick={() => void familyRepo.removeShop(f.id, i.id).catch(() => {})}>ลบ</button>}
+              {i.done && <button type="button" className="-mx-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-xs text-muted underline underline-offset-2" onClick={() => void familyRepo.removeShop(f.id, i.id).catch(() => {})}>ลบ</button>}
             </div>
           ))}
         </Card>

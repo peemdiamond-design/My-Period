@@ -1,3 +1,4 @@
+import { PageSkeleton } from '../../ui/primitives';
 import { useEffect, useState } from 'react';
 import { Button, Card, Chip, EmptyState, Pill } from '../../ui/primitives';
 import { adminRepo } from './adminRepo';
@@ -8,7 +9,7 @@ export function FeedbackTab() {
   const [rows, setRows] = useState<Feedback[] | null>(null);
   const [showDone, setShowDone] = useState(false);
   useEffect(() => adminRepo.watchFeedback(setRows), []);
-  if (!rows) return <p className="text-muted">กำลังโหลด…</p>;
+  if (!rows) return <PageSkeleton />;
   const list = rows.filter((r) => showDone || r.status === 'new');
   return (
     <div className="grid gap-3">
@@ -25,7 +26,7 @@ export function FeedbackTab() {
           <p className="whitespace-pre-wrap text-[15px]">{f.text}</p>
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted">ผู้ส่ง …{f.uid.slice(-6)}{f.appBuild ? ` · เวอร์ชัน ${when(f.appBuild)}` : ''}</span>
-            <Button variant="ghost" className="min-h-[36px]" onClick={() => adminRepo.markFeedback(f.id, f.status === 'new' ? 'done' : 'new')}>{f.status === 'new' ? 'จัดการแล้ว' : 'ย้อนกลับ'}</Button>
+            <Button variant="ghost" className="min-h-[44px]" onClick={() => adminRepo.markFeedback(f.id, f.status === 'new' ? 'done' : 'new')}>{f.status === 'new' ? 'จัดการแล้ว' : 'ย้อนกลับ'}</Button>
           </div>
         </Card>
       ))}

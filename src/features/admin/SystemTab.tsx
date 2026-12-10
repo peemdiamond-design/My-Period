@@ -1,3 +1,4 @@
+import { PageSkeleton } from '../../ui/primitives';
 import { useEffect, useState } from 'react';
 import { Card, Pill } from '../../ui/primitives';
 import { adminRepo, STATS_WORKFLOW_URL } from './adminRepo';
@@ -12,7 +13,7 @@ export function SystemTab() {
   const [log, setLog] = useState<{ id: string; by: string; action: string; at: number; via?: string }[]>([]);
   useEffect(() => adminRepo.watchHealth(setH), []);
   useEffect(() => adminRepo.watchLog(setLog), []);
-  if (h === undefined) return <p className="text-muted">กำลังโหลด…</p>;
+  if (h === undefined) return <PageSkeleton />;
   const lag = h?.notifierLastRun ? Date.now() - h.notifierLastRun : null;
   return (
     <div className="grid gap-3">

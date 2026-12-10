@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { HeartHandshake, ThumbsUp } from 'lucide-react';
+import { DateKindIcon } from './icons';
 import { keyOf, shortThai, today } from '../../lib/dates';
 import { Button, Card, Chip, cx, EmptyState, Field, inputCls, PageHeader, Pill, Sheet } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
@@ -22,7 +24,7 @@ function Board({ ctx }: { ctx: FamilyPageCtx }) {
       <div className="grid grid-cols-4 gap-1.5" role="tablist">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            className={cx('min-h-[40px] rounded-xl border text-sm font-bold', tab === t.id ? 'border-accent bg-accent text-on-accent' : 'border-line bg-card text-muted')}>{t.th}</button>
+            className={cx('min-h-[44px] rounded-xl border text-sm font-bold', tab === t.id ? 'border-accent bg-accent text-on-accent' : 'border-line bg-card text-muted')}>{t.th}</button>
         ))}
       </div>
       {tab === 'rules' && <Rules ctx={ctx} />}
@@ -59,8 +61,8 @@ function Rules({ ctx }: { ctx: FamilyPageCtx }) {
           </div>
           <p className="text-xs text-muted">เสนอโดย {nameOf(r.by)} · เห็นด้วย: {r.votes.map(nameOf).join(', ')}</p>
           <div className="flex gap-2">
-            {!r.votes.includes(uid) && <Button variant="ghost" className="min-h-[36px]" onClick={() => void familyRepo.voteRule(f, r, uid).catch(() => toast('โหวตไม่สำเร็จ'))}>👍 เห็นด้วย</Button>}
-            {(r.by === uid || admin) && <button type="button" className="text-xs text-muted underline" onClick={() => void familyRepo.removeRule(f.id, r.id).catch(() => {})}>ลบ</button>}
+            {!r.votes.includes(uid) && <Button variant="ghost" className="min-h-[44px]" onClick={() => void familyRepo.voteRule(f, r, uid).catch(() => toast('โหวตไม่สำเร็จ'))}><ThumbsUp size={16} aria-hidden /> เห็นด้วย</Button>}
+            {(r.by === uid || admin) && <button type="button" className="-mx-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-xs text-muted underline underline-offset-2" onClick={() => void familyRepo.removeRule(f.id, r.id).catch(() => {})}>ลบ</button>}
           </div>
         </Card>
       )) : <EmptyState title="ยังไม่มีกติกาบ้าน" body={`เสนอได้ ใช้จริงเมื่อเห็นด้วย ${need} คนขึ้นไป`} />}
@@ -92,7 +94,7 @@ function Ideas({ ctx }: { ctx: FamilyPageCtx }) {
           <p className="text-xs text-muted">
             {s.author ? (s.author === uid ? 'จากฉัน' : `จาก ${nameOf(s.author)}`) : 'ไม่บอกชื่อ'} · {s.deliverAt > now ? `จะส่ง ${new Date(s.deliverAt).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })}` : shortThai(keyOf(new Date(s.deliverAt)))}
           </p>
-          {((s.author === uid) || admin) && <button type="button" className="justify-self-start text-xs text-muted underline" onClick={() => void familyRepo.removeSuggestion(f.id, s.id).catch(() => {})}>ลบ</button>}
+          {((s.author === uid) || admin) && <button type="button" className="justify-self-start -mx-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-xs text-muted underline underline-offset-2" onClick={() => void familyRepo.removeSuggestion(f.id, s.id).catch(() => {})}>ลบ</button>}
         </Card>
       )) : <EmptyState title="ยังไม่มีข้อเสนอ" body="อยากให้บ้านเปลี่ยนอะไร บอกได้ เลือกไม่บอกชื่อก็ได้" />}
       <Sheet open={open} onClose={() => setOpen(false)} title="ข้อเสนอถึงทั้งบ้าน" footer={<Button className="w-full" disabled={!text.trim()} onClick={() => void send()}>ส่ง</Button>}>
@@ -129,9 +131,9 @@ function Thanks({ ctx }: { ctx: FamilyPageCtx }) {
       ) : <Card className="text-sm text-muted">ชวนคนเข้าบ้านก่อน แล้วค่อยขอบคุณกัน</Card>}
       {[...items].sort((a, b) => b.createdAt - a.createdAt).map((t) => (
         <Card key={t.id} className="grid gap-1">
-          <p className="text-xs font-bold text-accent">💛 {nameOf(t.from)} → {nameOf(t.to)}</p>
+          <p className="flex items-center gap-1.5 text-xs font-bold text-accent"><HeartHandshake size={14} aria-hidden /> {nameOf(t.from)} → {nameOf(t.to)}</p>
           <p>{t.text}</p>
-          {t.from === uid && <button type="button" className="justify-self-start text-xs text-muted underline" onClick={() => void familyRepo.removeThanks(f.id, t.id).catch(() => {})}>ลบ</button>}
+          {t.from === uid && <button type="button" className="-mx-2 min-h-[44px] justify-self-start px-2 text-xs text-muted underline" onClick={() => void familyRepo.removeThanks(f.id, t.id).catch(() => {})}>ลบ</button>}
         </Card>
       ))}
     </>
@@ -160,12 +162,12 @@ function Dates({ ctx }: { ctx: FamilyPageCtx }) {
           {list.map(({ d, n }) => (
             <div key={d.id} className="flex min-h-[52px] items-center justify-between gap-2 px-4 py-2">
               <div>
-                <p className="font-semibold">{d.kind === 'birthday' ? '🎂' : d.kind === 'anniversary' ? '💐' : '⭐'} {d.title}</p>
+                <p className="flex items-center gap-1.5 font-semibold"><DateKindIcon kind={d.kind} /> {d.title}</p>
                 <p className="text-xs text-muted">{DATE_KIND_TH[d.kind]} · {shortThai(n.dateKey)}{n.age ? (d.kind === 'birthday' ? ` · ครบ ${n.age} ปี` : ` · ปีที่ ${n.age}`) : ''}</p>
               </div>
               <div className="flex items-center gap-2">
                 <Pill tone={n.days <= 3 ? 'accent' : 'muted'}>{n.days === 0 ? 'วันนี้!' : `อีก ${n.days} วัน`}</Pill>
-                {manager && <button type="button" className="text-xs text-muted underline" onClick={() => void familyRepo.removeDate(f.id, d.id).catch(() => {})}>ลบ</button>}
+                {manager && <button type="button" className="-mx-2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-xs text-muted underline underline-offset-2" onClick={() => void familyRepo.removeDate(f.id, d.id).catch(() => {})}>ลบ</button>}
               </div>
             </div>
           ))}

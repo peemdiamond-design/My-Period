@@ -1,3 +1,4 @@
+import { PageSkeleton } from '../../ui/primitives';
 import { useEffect, useState } from 'react';
 import { Button, Card, Chip, Field, inputCls } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
@@ -18,7 +19,7 @@ export function AnnounceTab({ uid }: { uid: string }) {
       setCfg(c); setText(c.banner?.text ?? ''); setTone(c.banner?.tone ?? 'info'); setMOn(c.maintenance.on); setMMsg(c.maintenance.message);
     });
   }, []);
-  if (!cfg) return <p className="text-muted">กำลังโหลด…</p>;
+  if (!cfg) return <PageSkeleton />;
 
   async function save(next: AppConfig, msg: string) {
     if (next.maintenance.on && !cfg!.maintenance.on && !confirm('เปิดโหมดปิดปรับปรุง? ผู้ใช้ทุกคนจะใช้แอปไม่ได้จนกว่าจะปิด')) return;

@@ -35,7 +35,7 @@ function ComplaintCard({ c }: { c: Complaint }) {
       {st === 'scheduled' && mine && (
         <div className="flex items-center justify-between text-sm text-muted">
           <span>จะส่งตอน {timeOf(c.deliverAt)}</span>
-          <Button variant="ghost" className="min-h-[36px]" onClick={() => usRepo.cancelComplaint(couple!.id, c.id)}>ยกเลิก</Button>
+          <Button variant="ghost" className="min-h-[44px]" onClick={() => usRepo.cancelComplaint(couple!.id, c.id)}>ยกเลิก</Button>
         </div>
       )}
       {st === 'awaiting_ack' && (mine ? <p className="text-sm text-muted">รอ {partnerName} รับทราบ</p> : <Button onClick={() => usRepo.ack(couple!.id, c.id)}>รับทราบ</Button>)}
@@ -47,7 +47,7 @@ function ComplaintCard({ c }: { c: Complaint }) {
           </div>
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted">{c.resolvedBy.length ? `${c.resolvedBy.map(name).join(', ')} กดเคลียร์แล้ว` : ago(c.createdAt)}</span>
-            {!c.resolvedBy.includes(me) && <Button variant="ghost" className="min-h-[36px]" onClick={() => usRepo.setResolvedBy(couple!.id, c.id, markResolved(c, me).resolvedBy)}>เคลียร์แล้ว</Button>}
+            {!c.resolvedBy.includes(me) && <Button variant="ghost" className="min-h-[44px]" onClick={() => usRepo.setResolvedBy(couple!.id, c.id, markResolved(c, me).resolvedBy)}>เคลียร์แล้ว</Button>}
           </div>
         </>
       )}
@@ -91,7 +91,7 @@ function Complaints() {
       </Card>
       {active.map((c) => <ComplaintCard key={c.id} c={c} />)}
       {!active.length && <EmptyState title="ไม่มีเรื่องค้าง" body="เยี่ยมเลย ทั้งคู่เคลียร์กันหมดแล้ว" />}
-      {resolved.length > 0 && <button className="text-sm font-semibold text-muted underline" onClick={() => setShowResolved(!showResolved)}>{showResolved ? 'ซ่อน' : `ดูเรื่องที่เคลียร์แล้ว (${resolved.length})`}</button>}
+      {resolved.length > 0 && <button className="-mx-2 inline-flex min-h-[44px] items-center px-2 text-sm font-semibold text-muted underline underline-offset-2" onClick={() => setShowResolved(!showResolved)}>{showResolved ? 'ซ่อน' : `ดูเรื่องที่เคลียร์แล้ว (${resolved.length})`}</button>}
       {showResolved && resolved.map((c) => <ComplaintCard key={c.id} c={c} />)}
     </>
   );
@@ -114,12 +114,12 @@ function AgreementCard({ a }: { a: Agreement }) {
         <div className="flex gap-1">{badge(m1, (couple!.names[m1] ?? '?')[0])}{badge(m2, (couple!.names[m2] ?? '?')[0])}</div>
       </div>
       <div className="flex flex-wrap gap-2">
-        {a.status === 'proposed' && !a.acceptedBy.includes(me) && <Button className="min-h-[36px]" onClick={() => save(acceptAgreement(a, me))}>ยอมรับ</Button>}
-        {a.status === 'cancel_requested' && a.cancelRequestedBy !== me && <Button className="min-h-[36px]" onClick={() => save(confirmCancel(a, me))}>ยืนยันยกเลิก</Button>}
+        {a.status === 'proposed' && !a.acceptedBy.includes(me) && <Button className="min-h-[44px]" onClick={() => save(acceptAgreement(a, me))}>ยอมรับ</Button>}
+        {a.status === 'cancel_requested' && a.cancelRequestedBy !== me && <Button className="min-h-[44px]" onClick={() => save(confirmCancel(a, me))}>ยืนยันยกเลิก</Button>}
         {a.status !== 'cancelled' && (edit === null
-          ? <Button variant="ghost" className="min-h-[36px]" onClick={() => setEdit(a.text)}>แก้ไข</Button>
-          : <Button className="min-h-[36px]" onClick={async () => { if (edit.trim()) await save(editAgreement(a, me, edit)); setEdit(null); }}>บันทึก (ต้องยอมรับใหม่)</Button>)}
-        {a.status === 'active' && <Button variant="ghost" className="min-h-[36px]" onClick={() => save(requestCancel(a, me))}>ขอยกเลิก</Button>}
+          ? <Button variant="ghost" className="min-h-[44px]" onClick={() => setEdit(a.text)}>แก้ไข</Button>
+          : <Button className="min-h-[44px]" onClick={async () => { if (edit.trim()) await save(editAgreement(a, me, edit)); setEdit(null); }}>บันทึก (ต้องยอมรับใหม่)</Button>)}
+        {a.status === 'active' && <Button variant="ghost" className="min-h-[44px]" onClick={() => save(requestCancel(a, me))}>ขอยกเลิก</Button>}
       </div>
     </Card>
   );
@@ -180,7 +180,7 @@ export function UsPage() {
       <PageHeader title="เรา" />
       <div role="tablist" className="grid grid-cols-3 gap-1 rounded-2xl border border-line bg-card p-1">
         {tabs.map(([k, l, n]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cx('relative min-h-[40px] rounded-xl text-sm font-semibold', tab === k ? 'bg-accent text-on-accent' : 'text-muted')}>
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cx('relative min-h-[44px] rounded-xl text-sm font-semibold', tab === k ? 'bg-accent text-on-accent' : 'text-muted')}>
             {l}{n > 0 && <span className="ml-1 rounded-full bg-pill-bg px-1.5 text-[10px] text-pill-ink">{n}</span>}
           </button>
         ))}

@@ -59,7 +59,7 @@ export function CourseSheet({ target, onClose, onSave, onDelete }: { target: Cou
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="สีวิชา">
           {COURSE_COLORS.map((col) => (
             <button key={col} role="radio" aria-checked={c.color === col} aria-label={col} onClick={() => setC({ ...c, color: col })}
-              className={cx('h-9 w-9 rounded-full border-2', c.color === col ? 'border-ink' : 'border-transparent')} style={{ background: col }} />
+              className={cx('tap h-11 w-11 rounded-full border-[3px] ring-offset-2', c.color === col ? 'border-ink' : 'border-transparent')} style={{ background: col }} />
           ))}
         </div>
       </div>

@@ -39,7 +39,7 @@ import { NewFamilyPage } from './features/family/NewFamilyPage';
 const AdminPage = lazy(() => import('./features/admin/AdminPage'));
 
 function Splash() {
-  return <div className="grid min-h-dvh place-items-center"><Logo size={72} /></div>;
+  return <div role="status" aria-label="กำลังเปิด WeFlow" className="grid min-h-dvh place-items-center"><div className="animate-[ff-fade_.4s_ease-out_both]"><Logo size={72} /></div></div>;
 }
 
 /** Applies the theme saved on the profile when signing in on a new device. */
