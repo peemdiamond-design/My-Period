@@ -5,7 +5,7 @@ import { DEFAULT_WAKE, newProfile, type Profile } from './profile';
 
 const ref = (uid: string) => doc(db, 'users', uid);
 
-function fromDoc(data: Record<string, unknown> | undefined, fallback: Profile): Profile {
+export function fromDoc(data: Record<string, unknown> | undefined, fallback: Profile): Profile {
   const d = data ?? {};
   return {
     displayName: (d.displayName as string) ?? fallback.displayName,
@@ -17,6 +17,8 @@ function fromDoc(data: Record<string, unknown> | undefined, fallback: Profile): 
     notify: d.notify as Profile['notify'],
     theme: (d.theme as Profile['theme']) ?? 'system',
     wakeWindow: (d.wakeWindow as Profile['wakeWindow']) ?? { ...DEFAULT_WAKE },
+    ...(d.moodEmoji && typeof d.moodEmoji === 'object' ? { moodEmoji: d.moodEmoji as Record<string, string> } : {}),
+    ...(d.busyHome === 'people' ? { busyHome: 'people' as const } : {}),
   };
 }
 
