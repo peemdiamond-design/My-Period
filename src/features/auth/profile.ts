@@ -14,6 +14,8 @@ export type Profile = {
   notify?: { appts: boolean; us: boolean; cycle: boolean; details: boolean; mood?: boolean };
   /** Mood emoji swaps: { [moodId]: emoji } (see features/mood). */
   moodEmoji?: Record<string, string>;
+  /** 'people' once my busy times were moved to people/{uid}/busy (see busyRepo.migrateFromCouple). */
+  busyHome?: 'people';
   theme: ThemeMode;
   wakeWindow: WakeWindow;
 };

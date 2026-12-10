@@ -19,6 +19,7 @@ import { Button, Card, Chip, Field, inputCls, PageHeader, Sheet } from '../../ui
 import { useToast } from '../../ui/Toast';
 import { buildExport, downloadJson } from './exportData';
 import { deleteAccount } from './deleteAccount';
+import { busyRepo } from '../calendar/busyRepo';
 import { usRepo } from '../us/usRepo';
 import { FeedbackSheet } from '../admin/FeedbackSheet';
 import { useIsAdmin } from '../admin/useIsAdmin';
@@ -116,7 +117,8 @@ export function MePage() {
     try {
       const cid = couple?.id;
       const read = async (name: string) => (cid ? (await getDocs(collection(db, 'couples', cid, name))).docs.map((d) => ({ id: d.id, ...d.data() })) : []);
-      const [busy, appts, agreements, thanks] = await Promise.all(['busy', 'appointments', 'agreements', 'thanks'].map(read));
+      const [appts, agreements, thanks] = await Promise.all(['appointments', 'agreements', 'thanks'].map(read));
+      const busy = await busyRepo.readMine(user!.uid);
       const complaints = cid ? await usRepo.readComplaints(cid, user!.uid) : [];
       downloadJson(buildExport({ uid: user!.uid, profile, cycle: { entries, settings }, couple, busy: busy as never, appts, complaints, agreements, thanks }, new Date()), `fanflow-${keyOf(today())}.json`);
     } catch (e) {

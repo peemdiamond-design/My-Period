@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, MapPin } from 'lucide-react';
 import { shortThai, THAI_WEEKDAYS, THAI_WEEKDAYS_SHORT, today } from '../../lib/dates';
 import { useAuth } from '../auth/AuthProvider';
-import { useCouple } from '../couple/CoupleProvider';
 import { busyRepo, useBusy } from '../calendar/busyRepo';
 import { Button, Card, cx, EmptyState, PageHeader, Section, Sheet } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
@@ -17,7 +16,6 @@ const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 export function TimetablePage() {
   const { user } = useAuth();
-  const { couple } = useCouple();
   const { timetable: tt, loaded } = useTimetable();
   const busy = useBusy();
   const toast = useToast();
@@ -49,16 +47,16 @@ export function TimetablePage() {
   const changes = plan ? plan.add.length + plan.update.length + plan.remove.length : 0;
 
   async function runSync() {
-    if (!plan || !couple) return;
+    if (!plan || !user) return;
     setSyncing(true);
     try {
-      const r = await applySync(plan, { put: (id, item) => busyRepo.put(couple.id, id, item), remove: (id) => busyRepo.remove(couple.id, id, user!.uid) });
+      const r = await applySync(plan, { put: (id, item) => busyRepo.put(user!.uid, id, item), remove: (id) => busyRepo.remove(user!.uid, id) });
       toast(`ลงปฏิทินแล้ว · เพิ่ม ${r.added} · แก้ ${r.updated} · ลบ ${r.removed}`);
     } catch { toast('ลงปฏิทินไม่สำเร็จ ลองใหม่อีกครั้ง'); }
     setSyncing(false); setConfirmSync(false);
   }
 
-  const syncLabel = !couple ? 'จับคู่ก่อนถึงจะลงปฏิทินได้' : !tt.semester ? 'ตั้งค่าเทอมก่อนลงปฏิทิน' : 'ลงปฏิทินทั้งเทอม';
+  const syncLabel = !tt.semester ? 'ตั้งค่าเทอมก่อนลงปฏิทิน' : 'ลงปฏิทินทั้งเทอม';
 
   return (
     <>
@@ -67,7 +65,7 @@ export function TimetablePage() {
 
       <div className="grid grid-cols-2 gap-2">
         <Button variant="ghost" onClick={() => setSemOpen(true)}>{tt.semester ? 'ตั้งค่าเทอม' : 'ตั้งค่าเทอมก่อน'}</Button>
-        <Button disabled={!couple || !tt.semester || syncing} onClick={() => { if (changes === 0) toast('ปฏิทินตรงกับตารางเรียนแล้ว'); else setConfirmSync(true); }}>{syncLabel}</Button>
+        <Button disabled={!tt.semester || syncing} onClick={() => { if (changes === 0) toast('ปฏิทินตรงกับตารางเรียนแล้ว'); else setConfirmSync(true); }}>{syncLabel}</Button>
       </div>
 
       <div className="flex justify-between gap-1" role="group" aria-label="เลือกวัน">

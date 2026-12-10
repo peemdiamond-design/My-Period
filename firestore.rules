@@ -25,6 +25,27 @@ service cloud.firestore {
       }
     }
 
+    // Personal schedule shared with everyone I'm in a group with. viewers is kept current by the owner.
+    function viewerOf(uid) {
+      return exists(/databases/$(database)/documents/people/$(uid))
+        && me() in get(/databases/$(database)/documents/people/$(uid)).data.viewers;
+    }
+    match /people/{uid} {
+      allow read: if signedIn() && (me() == uid || me() in resource.data.viewers);
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['viewers'])
+        && request.resource.data.viewers is list && request.resource.data.viewers.size() <= 40;
+      allow delete: if signedIn() && me() == uid;
+
+      match /busy/{id} {
+        allow read: if signedIn() && (me() == uid || viewerOf(uid));
+        // Private items keep their title in users/{uid}/private/busyTitles, never here.
+        allow create, update: if signedIn() && me() == uid && request.resource.data.owner == uid
+          && (request.resource.data.get('private', false) != true || request.resource.data.get('title', '') == '');
+        allow delete: if signedIn() && me() == uid;
+      }
+    }
+
     // Pairing invites: anyone signed in who holds the code may read it once.
     match /invites/{code} {
       allow get: if signedIn();

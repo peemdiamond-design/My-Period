@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { THAI_WEEKDAYS_SHORT, toMinutes } from '../../lib/dates';
 import { useAuth } from '../auth/AuthProvider';
-import { useCouple } from '../couple/CoupleProvider';
 import { Switch } from '../cycle/LogSheet';
 import { Button, Chip, Field, inputCls, Sheet } from '../../ui/primitives';
 import { useToast } from '../../ui/Toast';
@@ -14,7 +13,6 @@ const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 export function BusyForm({ target, onClose }: { target: BusyFormTarget; onClose: () => void }) {
   const { user } = useAuth();
-  const { couple } = useCouple();
   const toast = useToast();
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
@@ -39,7 +37,7 @@ export function BusyForm({ target, onClose }: { target: BusyFormTarget; onClose:
     }
   }, [target]);
 
-  if (!target || !user || !couple) return <Sheet open={false} onClose={onClose} title="">{null}</Sheet>;
+  if (!target || !user) return <Sheet open={false} onClose={onClose} title="">{null}</Sheet>;
   const editing = target.mode === 'edit' ? target.item : null;
   const isSeries = !!editing && editing.repeat.freq !== 'none';
   const weeklyDays = repeat.freq === 'weekly' ? repeat.days : [];
@@ -60,22 +58,22 @@ export function BusyForm({ target, onClose }: { target: BusyFormTarget; onClose:
   async function save(scope: 'all' | 'one' = 'all') {
     const item = build();
     if (!item) return;
-    const cid = couple!.id;
+    const owner = user!.uid;
     if (editing && scope === 'one') {
-      await busyRepo.excludeDate(cid, editing.id, target!.date);
-      await busyRepo.add(cid, { ...item, date: target!.date, repeat: { freq: 'none' }, exceptions: [] });
+      await busyRepo.excludeDate(owner, editing.id, target!.date);
+      await busyRepo.add(owner, { ...item, date: target!.date, repeat: { freq: 'none' }, exceptions: [] });
     } else if (editing) {
-      await busyRepo.update(cid, editing.id, item);
+      await busyRepo.update(owner, editing.id, item);
     } else {
-      await busyRepo.add(cid, item);
+      await busyRepo.add(owner, item);
     }
     onClose(); toast('บันทึกตารางแล้ว');
   }
 
   async function remove(scope: 'all' | 'one') {
     if (!editing) return;
-    if (scope === 'one') await busyRepo.excludeDate(couple!.id, editing.id, target!.date);
-    else await busyRepo.remove(couple!.id, editing.id, user!.uid);
+    if (scope === 'one') await busyRepo.excludeDate(user!.uid, editing.id, target!.date);
+    else await busyRepo.remove(user!.uid, editing.id);
     onClose(); toast('ลบแล้ว');
   }
 

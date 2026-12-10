@@ -182,6 +182,24 @@ test('couple: each member sets only their own mood, with valid values', async ()
   await assertFails(updateDoc(doc(as('A'), 'couples/ended'), { 'moods.A': ok }));
 });
 
+test('personal busy: owner writes, viewers read, everyone else is refused', async () => {
+  const item = { owner: 'A', title: 'เรียน', date: '2026-12-11', start: '09:00', end: '12:00', repeat: { freq: 'none' }, exceptions: [] };
+  await assertSucceeds(setDoc(doc(as('A'), 'people/A/busy/b1'), item));
+  // Not shared yet: partner can't read.
+  await assertFails(getDocs(collection(as('B'), 'people/A/busy')));
+  await assertSucceeds(setDoc(doc(as('A'), 'people/A'), { viewers: ['B'] }));
+  await assertSucceeds(getDocs(collection(as('B'), 'people/A/busy')));
+  await assertSucceeds(getDoc(doc(as('B'), 'people/A')));
+  await assertFails(getDocs(collection(as('C'), 'people/A/busy')));
+  await assertFails(setDoc(doc(as('B'), 'people/A/busy/b2'), { ...item, owner: 'B' }));
+  await assertFails(setDoc(doc(as('A'), 'people/A/busy/b3'), { ...item, owner: 'B' }));
+  await assertFails(setDoc(doc(as('A'), 'people/A/busy/b4'), { ...item, private: true, title: 'ลับ' }));
+  await assertFails(setDoc(doc(as('B'), 'people/A'), { viewers: ['B', 'C'] }));
+  await assertFails(setDoc(doc(as('A'), 'people/A'), { viewers: ['B'], extra: 1 }));
+  await assertFails(deleteDoc(doc(as('B'), 'people/A/busy/b1')));
+  await assertSucceeds(deleteDoc(doc(as('A'), 'people/A/busy/b1')));
+});
+
 test('agreement accept may carry updatedAt', async () => {
   await assertSucceeds(updateDoc(doc(as('B'), 'couples/c1/agreements/g1'), { acceptedBy: ['A', 'B'], status: 'active', updatedAt: Date.now() }));
 });
