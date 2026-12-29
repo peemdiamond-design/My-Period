@@ -13,6 +13,6 @@ jobs:
       - run: npx vitest run
       - run: npm run build
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 25 }
       - run: npm i -g firebase-tools
       - run: npm run test:rules
