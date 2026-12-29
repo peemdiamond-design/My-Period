@@ -1,0 +1,53 @@
+name: Sync Google Calendar
+
+# One-way sync: WeFlow Firestore → Google Calendar (appointments, family events, busy times).
+# Uses the same keyless Workload Identity Federation as notify.yml.
+# To enable:
+#   1. Enable Google Calendar API in GCP project my-period-d2e81.
+#   2. Share your target Google Calendar with firebase-adminsdk-fbsvc@my-period-d2e81.iam.gserviceaccount.com
+#      ("Make changes to events").
+#   3. Add repo variables: GCAL_CALENDAR_ID and GCAL_USER_UID.
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-calendar
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  sync:
+    if: ${{ vars.GCAL_CALENDAR_ID != '' && vars.GCAL_USER_UID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Firestore credentials file (GOOGLE_APPLICATION_CREDENTIALS)
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/128319941956/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: firebase-adminsdk-fbsvc@my-period-d2e81.iam.gserviceaccount.com
+      # Scoped access token strictly for Google Calendar events
+      - id: gcal_auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/128319941956/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: firebase-adminsdk-fbsvc@my-period-d2e81.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/calendar.events
+      - name: Sync calendar to Google Calendar
+        env:
+          GCAL_CALENDAR_ID: ${{ vars.GCAL_CALENDAR_ID }}
+          GCAL_USER_UID: ${{ vars.GCAL_USER_UID }}
+          GCAL_ACCESS_TOKEN: ${{ steps.gcal_auth.outputs.access_token }}
+        run: npx tsx scripts/sync-calendar.ts
